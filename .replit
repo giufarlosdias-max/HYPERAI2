@@ -58,3 +58,4 @@ integrations = ["javascript_log_in_with_replit:1.0.0", "javascript_database:1.0.
 [userenv.shared]
 ZAPI_INSTANCE_ID = "3EADC6F618F02167A1C03AD30AC9AAD1"
 ZAPI_TOKEN = "25A549CA3574BD3A3C738223"
+ZAPI_CLIENT_TOKEN = "25A549CA3574BD3A3C738223"
