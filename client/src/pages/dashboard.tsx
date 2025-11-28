@@ -274,7 +274,7 @@ export default function Dashboard() {
                         {invoice.client?.name ?? "Unknown"}
                       </TableCell>
                       <TableCell className="text-right font-mono text-sm">
-                        ${parseFloat(invoice.amount).toLocaleString("en-US", {
+                        ${parseFloat(invoice.total || "0").toLocaleString("en-US", {
                           minimumFractionDigits: 2,
                         })}
                       </TableCell>

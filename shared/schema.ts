@@ -301,6 +301,7 @@ export type Client = typeof clients.$inferSelect;
 export type InvoiceWithBuyer = Invoice & { buyer: Buyer };
 export type InvoiceWithDetails = Invoice & { buyer: Buyer; items: InvoiceItem[] };
 export type OfficeWithSettings = Office & { settings?: OfficeSettings };
+export type InvoiceWithClient = Invoice & { client: Client }; // Legacy support
 
 // Dashboard stats types
 export interface DashboardStats {
@@ -317,3 +318,6 @@ export interface SuperAdminStats extends DashboardStats {
   totalOffices: number;
   activeOffices: number;
 }
+
+// User with office info
+export type UserWithOffice = User & { office?: Office };

@@ -6,6 +6,10 @@ import {
   CreditCard,
   LogOut,
   Calculator,
+  Building2,
+  Settings,
+  BarChart3,
+  Shield,
 } from "lucide-react";
 import {
   Sidebar,
@@ -21,12 +25,69 @@ import {
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import type { Plan } from "@shared/schema";
 
-const menuItems = [
+const superAdminMenuItems = [
+  {
+    title: "Dashboard",
+    url: "/",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "Offices",
+    url: "/offices",
+    icon: Building2,
+  },
+  {
+    title: "All Invoices",
+    url: "/invoices",
+    icon: FileText,
+  },
+  {
+    title: "Reports",
+    url: "/reports",
+    icon: BarChart3,
+  },
+  {
+    title: "System Settings",
+    url: "/settings",
+    icon: Settings,
+  },
+];
+
+const officeMenuItems = [
+  {
+    title: "Dashboard",
+    url: "/",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "Buyers",
+    url: "/buyers",
+    icon: Users,
+  },
+  {
+    title: "Invoices",
+    url: "/invoices",
+    icon: FileText,
+  },
+  {
+    title: "Reports",
+    url: "/reports",
+    icon: BarChart3,
+  },
+  {
+    title: "Settings",
+    url: "/settings",
+    icon: Settings,
+  },
+];
+
+const defaultMenuItems = [
   {
     title: "Dashboard",
     url: "/",
@@ -51,15 +112,15 @@ const menuItems = [
 
 export function AppSidebar() {
   const [location] = useLocation();
-  const { user } = useAuth();
+  const { user, isSuperAdmin, isOfficeUser, office } = useAuth();
 
   const { data: plans } = useQuery<Plan[]>({
     queryKey: ["/api/plans"],
   });
 
-  const currentPlan = plans?.find((p) => p.id === user?.planId);
-  const usedInvoices = user?.invoicesUsedThisMonth ?? 0;
-  const limitInvoices = currentPlan?.monthlyLimit ?? 50;
+  const currentPlan = plans?.find((p) => p.id === (office?.planId || user?.planId));
+  const usedInvoices = office?.invoicesUsedThisMonth ?? user?.invoicesUsedThisMonth ?? 0;
+  const limitInvoices = office?.monthlyInvoiceLimit ?? currentPlan?.monthlyLimit ?? 50;
   const usagePercent =
     limitInvoices === -1 ? 0 : Math.min((usedInvoices / limitInvoices) * 100, 100);
   const isNearLimit = usagePercent >= 80;
@@ -75,6 +136,12 @@ export function AppSidebar() {
     return "U";
   };
 
+  const menuItems = isSuperAdmin
+    ? superAdminMenuItems
+    : isOfficeUser
+    ? officeMenuItems
+    : defaultMenuItems;
+
   return (
     <Sidebar>
       <SidebarHeader className="p-4">
@@ -86,6 +153,20 @@ export function AppSidebar() {
             AccountPro
           </span>
         </Link>
+        {isSuperAdmin && (
+          <Badge variant="secondary" className="ml-2 mt-2" data-testid="badge-role">
+            <Shield className="h-3 w-3 mr-1" />
+            Super Admin
+          </Badge>
+        )}
+        {isOfficeUser && office && (
+          <div className="mt-2">
+            <Badge variant="outline" className="text-xs" data-testid="badge-office">
+              <Building2 className="h-3 w-3 mr-1" />
+              {office.name}
+            </Badge>
+          </div>
+        )}
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -102,7 +183,7 @@ export function AppSidebar() {
                       asChild
                       className={isActive ? "bg-sidebar-accent" : ""}
                     >
-                      <Link href={item.url} data-testid={`link-${item.title.toLowerCase()}`}>
+                      <Link href={item.url} data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, "-")}`}>
                         <item.icon className="h-4 w-4" />
                         <span>{item.title}</span>
                       </Link>
@@ -114,7 +195,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {currentPlan && (
+        {!isSuperAdmin && currentPlan && (
           <SidebarGroup className="mt-auto">
             <SidebarGroupLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Plan Usage
@@ -176,9 +257,9 @@ export function AppSidebar() {
             </p>
           </div>
           <a href="/api/logout" data-testid="link-logout">
-            <SidebarMenuButton size="icon" className="h-8 w-8" aria-label="Log out">
+            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Log out">
               <LogOut className="h-4 w-4" />
-            </SidebarMenuButton>
+            </Button>
           </a>
         </div>
       </SidebarFooter>

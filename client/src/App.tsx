@@ -8,9 +8,15 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/landing";
+import AdminDashboard from "@/pages/admin-dashboard";
+import OfficeDashboard from "@/pages/office-dashboard";
 import Dashboard from "@/pages/dashboard";
+import Offices from "@/pages/offices";
+import Buyers from "@/pages/buyers";
 import Clients from "@/pages/clients";
 import Invoices from "@/pages/invoices";
+import Reports from "@/pages/reports";
+import SettingsPage from "@/pages/settings";
 import Plans from "@/pages/plans";
 import NotFound from "@/pages/not-found";
 
@@ -37,7 +43,7 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
 }
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isSuperAdmin, isOfficeUser } = useAuth();
 
   if (isLoading) {
     return (
@@ -59,13 +65,44 @@ function Router() {
     );
   }
 
+  const DashboardComponent = isSuperAdmin
+    ? AdminDashboard
+    : isOfficeUser
+    ? OfficeDashboard
+    : Dashboard;
+
   return (
     <AuthenticatedLayout>
       <Switch>
-        <Route path="/" component={Dashboard} />
-        <Route path="/clients" component={Clients} />
-        <Route path="/invoices" component={Invoices} />
-        <Route path="/plans" component={Plans} />
+        <Route path="/" component={DashboardComponent} />
+        
+        {isSuperAdmin && (
+          <>
+            <Route path="/offices" component={Offices} />
+            <Route path="/offices/:id" component={Offices} />
+            <Route path="/invoices" component={Invoices} />
+            <Route path="/reports" component={Reports} />
+            <Route path="/settings" component={SettingsPage} />
+          </>
+        )}
+        
+        {isOfficeUser && (
+          <>
+            <Route path="/buyers" component={Buyers} />
+            <Route path="/invoices" component={Invoices} />
+            <Route path="/reports" component={Reports} />
+            <Route path="/settings" component={SettingsPage} />
+          </>
+        )}
+        
+        {!isSuperAdmin && !isOfficeUser && (
+          <>
+            <Route path="/clients" component={Clients} />
+            <Route path="/invoices" component={Invoices} />
+            <Route path="/plans" component={Plans} />
+          </>
+        )}
+        
         <Route component={NotFound} />
       </Switch>
     </AuthenticatedLayout>
