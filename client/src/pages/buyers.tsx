@@ -59,11 +59,12 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import type { Buyer } from "@shared/schema";
 
 const buyerFormSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.string().email("Valid email is required").optional().or(z.literal("")),
+  name: z.string().min(1, "Nome é obrigatório"),
+  email: z.string().email("Email válido é obrigatório").optional().or(z.literal("")),
   phone: z.string().optional(),
   company: z.string().optional(),
   address: z.string().optional(),
@@ -73,14 +74,19 @@ const buyerFormSchema = z.object({
 
 type BuyerFormValues = z.infer<typeof buyerFormSchema>;
 
+const statusLabels: Record<string, string> = {
+  active: "Ativo",
+  inactive: "Inativo",
+};
+
 function StatusBadge({ status }: { status: string }) {
   const variants: Record<string, "default" | "secondary" | "destructive"> = {
     active: "default",
     inactive: "secondary",
   };
   return (
-    <Badge variant={variants[status] || "secondary"} className="capitalize">
-      {status}
+    <Badge variant={variants[status] || "secondary"}>
+      {statusLabels[status] || status}
     </Badge>
   );
 }
@@ -116,12 +122,12 @@ export default function Buyers() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/buyers"] });
-      toast({ title: "Buyer created successfully" });
+      toast({ title: "Cliente criado com sucesso" });
       setIsDialogOpen(false);
       form.reset();
     },
     onError: () => {
-      toast({ title: "Failed to create buyer", variant: "destructive" });
+      toast({ title: "Falha ao criar cliente", variant: "destructive" });
     },
   });
 
@@ -131,13 +137,13 @@ export default function Buyers() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/buyers"] });
-      toast({ title: "Buyer updated successfully" });
+      toast({ title: "Cliente atualizado com sucesso" });
       setIsDialogOpen(false);
       setEditingBuyer(null);
       form.reset();
     },
     onError: () => {
-      toast({ title: "Failed to update buyer", variant: "destructive" });
+      toast({ title: "Falha ao atualizar cliente", variant: "destructive" });
     },
   });
 
@@ -147,11 +153,11 @@ export default function Buyers() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/buyers"] });
-      toast({ title: "Buyer deleted successfully" });
+      toast({ title: "Cliente excluído com sucesso" });
       setDeletingBuyer(null);
     },
     onError: () => {
-      toast({ title: "Failed to delete buyer", variant: "destructive" });
+      toast({ title: "Falha ao excluir cliente", variant: "destructive" });
     },
   });
 
@@ -202,15 +208,15 @@ export default function Buyers() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold" data-testid="text-buyers-title">
-            Buyers
+            Clientes
           </h1>
           <p className="text-muted-foreground mt-1">
-            {office ? `Manage buyers for ${office.name}` : "Manage your buyers and their information"}
+            {office ? `Gerencie os clientes de ${office.name}` : "Gerencie seus clientes e suas informações"}
           </p>
         </div>
         <Button onClick={() => handleOpenDialog()} data-testid="button-add-buyer">
           <Plus className="h-4 w-4 mr-2" />
-          Add Buyer
+          Adicionar Cliente
         </Button>
       </div>
 
@@ -218,7 +224,7 @@ export default function Buyers() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search buyers..."
+            placeholder="Buscar clientes..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -238,16 +244,16 @@ export default function Buyers() {
           ) : !filteredBuyers?.length ? (
             <div className="text-center py-12">
               <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">No buyers found</h3>
+              <h3 className="text-lg font-medium mb-2">Nenhum cliente encontrado</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 {searchQuery
-                  ? "No buyers match your search"
-                  : "Get started by adding your first buyer"}
+                  ? "Nenhum cliente corresponde à sua busca"
+                  : "Comece adicionando seu primeiro cliente"}
               </p>
               {!searchQuery && (
                 <Button onClick={() => handleOpenDialog()} data-testid="button-add-first-buyer">
                   <Plus className="h-4 w-4 mr-2" />
-                  Add Buyer
+                  Adicionar Cliente
                 </Button>
               )}
             </div>
@@ -256,19 +262,19 @@ export default function Buyers() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Name
+                    Nome
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Contact
+                    Contato
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Company
+                    Empresa
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
                     Status
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Created
+                    Criado
                   </TableHead>
                   <TableHead className="w-10"></TableHead>
                 </TableRow>
@@ -305,7 +311,7 @@ export default function Buyers() {
                       <StatusBadge status={buyer.status || "active"} />
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {buyer.createdAt ? format(new Date(buyer.createdAt), "MMM d, yyyy") : "-"}
+                      {buyer.createdAt ? format(new Date(buyer.createdAt), "dd MMM yyyy", { locale: ptBR }) : "-"}
                     </TableCell>
                     <TableCell>
                       <DropdownMenu>
@@ -317,14 +323,14 @@ export default function Buyers() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => handleOpenDialog(buyer)}>
                             <Pencil className="h-4 w-4 mr-2" />
-                            Edit
+                            Editar
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => setDeletingBuyer(buyer)}
                             className="text-destructive"
                           >
                             <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
+                            Excluir
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -340,7 +346,7 @@ export default function Buyers() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingBuyer ? "Edit Buyer" : "Add New Buyer"}</DialogTitle>
+            <DialogTitle>{editingBuyer ? "Editar Cliente" : "Novo Cliente"}</DialogTitle>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -349,9 +355,9 @@ export default function Buyers() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>Nome</FormLabel>
                     <FormControl>
-                      <Input placeholder="John Doe" {...field} data-testid="input-buyer-name" />
+                      <Input placeholder="João Silva" {...field} data-testid="input-buyer-name" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -362,9 +368,9 @@ export default function Buyers() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email (Optional)</FormLabel>
+                    <FormLabel>Email (Opcional)</FormLabel>
                     <FormControl>
-                      <Input placeholder="john@example.com" {...field} data-testid="input-buyer-email" />
+                      <Input placeholder="joao@exemplo.com" {...field} data-testid="input-buyer-email" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -375,9 +381,9 @@ export default function Buyers() {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone (Optional)</FormLabel>
+                    <FormLabel>Telefone (Opcional)</FormLabel>
                     <FormControl>
-                      <Input placeholder="+1 234 567 890" {...field} data-testid="input-buyer-phone" />
+                      <Input placeholder="(11) 99999-9999" {...field} data-testid="input-buyer-phone" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -388,9 +394,9 @@ export default function Buyers() {
                 name="company"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Company (Optional)</FormLabel>
+                    <FormLabel>Empresa (Opcional)</FormLabel>
                     <FormControl>
-                      <Input placeholder="Acme Corp" {...field} data-testid="input-buyer-company" />
+                      <Input placeholder="Empresa LTDA" {...field} data-testid="input-buyer-company" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -401,9 +407,9 @@ export default function Buyers() {
                 name="address"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Address (Optional)</FormLabel>
+                    <FormLabel>Endereço (Opcional)</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="123 Main St, City, Country" {...field} data-testid="input-buyer-address" />
+                      <Textarea placeholder="Rua Principal, 123, Cidade" {...field} data-testid="input-buyer-address" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -418,12 +424,12 @@ export default function Buyers() {
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-buyer-status">
-                          <SelectValue placeholder="Select status" />
+                          <SelectValue placeholder="Selecione o status" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="inactive">Inactive</SelectItem>
+                        <SelectItem value="active">Ativo</SelectItem>
+                        <SelectItem value="inactive">Inativo</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -435,9 +441,9 @@ export default function Buyers() {
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Notes (Optional)</FormLabel>
+                    <FormLabel>Observações (Opcional)</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="Additional notes..." {...field} data-testid="input-buyer-notes" />
+                      <Textarea placeholder="Observações adicionais..." {...field} data-testid="input-buyer-notes" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -450,7 +456,7 @@ export default function Buyers() {
                   onClick={() => setIsDialogOpen(false)}
                   data-testid="button-cancel"
                 >
-                  Cancel
+                  Cancelar
                 </Button>
                 <Button
                   type="submit"
@@ -458,10 +464,10 @@ export default function Buyers() {
                   data-testid="button-submit-buyer"
                 >
                   {createMutation.isPending || updateMutation.isPending
-                    ? "Saving..."
+                    ? "Salvando..."
                     : editingBuyer
-                    ? "Update"
-                    : "Create"}
+                    ? "Atualizar"
+                    : "Criar"}
                 </Button>
               </div>
             </form>
@@ -472,19 +478,19 @@ export default function Buyers() {
       <AlertDialog open={!!deletingBuyer} onOpenChange={() => setDeletingBuyer(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Buyer</AlertDialogTitle>
+            <AlertDialogTitle>Excluir Cliente</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{deletingBuyer?.name}"? This action cannot be undone.
+              Tem certeza que deseja excluir "{deletingBuyer?.name}"? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-delete">Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deletingBuyer && deleteMutation.mutate(deletingBuyer.id)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-confirm-delete"
             >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteMutation.isPending ? "Excluindo..." : "Excluir"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

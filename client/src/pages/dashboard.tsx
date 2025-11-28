@@ -15,6 +15,7 @@ import { Link } from "wouter";
 import { Users, FileText, TrendingUp, AlertTriangle, Plus, ArrowRight } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import type { Client, InvoiceWithClient, Plan } from "@shared/schema";
 
 interface DashboardStats {
@@ -81,6 +82,14 @@ function MetricCard({
   );
 }
 
+const statusLabels: Record<string, string> = {
+  paid: "Pago",
+  pending: "Pendente",
+  overdue: "Atrasado",
+  open: "Aberto",
+  sent: "Enviado",
+};
+
 function StatusBadge({ status }: { status: string }) {
   const variants: Record<string, "default" | "secondary" | "destructive"> = {
     paid: "default",
@@ -89,8 +98,8 @@ function StatusBadge({ status }: { status: string }) {
   };
 
   return (
-    <Badge variant={variants[status] || "secondary"} className="capitalize">
-      {status}
+    <Badge variant={variants[status] || "secondary"}>
+      {statusLabels[status] || status}
     </Badge>
   );
 }
@@ -123,71 +132,68 @@ export default function Dashboard() {
 
   return (
     <div className="p-6 space-y-8">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold" data-testid="text-dashboard-title">
-            Dashboard
+            Painel
           </h1>
           <p className="text-muted-foreground mt-1">
-            Welcome back{user?.firstName ? `, ${user.firstName}` : ""}!
+            Bem-vindo de volta{user?.firstName ? `, ${user.firstName}` : ""}!
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Link href="/clients">
             <Button variant="outline" data-testid="button-add-client">
               <Plus className="h-4 w-4 mr-2" />
-              Add Client
+              Adicionar Cliente
             </Button>
           </Link>
           <Link href="/invoices">
             <Button data-testid="button-create-invoice">
               <Plus className="h-4 w-4 mr-2" />
-              Create Invoice
+              Criar Fatura
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* Plan limit warning */}
       {isNearLimit && (
         <Card className="border-chart-4 bg-chart-4/5">
           <CardContent className="p-4 flex items-center gap-4">
             <AlertTriangle className="h-5 w-5 text-chart-4 shrink-0" />
             <div className="flex-1">
               <p className="text-sm font-medium">
-                You're approaching your monthly invoice limit
+                Você está se aproximando do limite mensal de faturas
               </p>
               <p className="text-sm text-muted-foreground">
-                {usedInvoices} of {limitInvoices} invoices used this month.
-                Consider upgrading your plan for more capacity.
+                {usedInvoices} de {limitInvoices} faturas usadas este mês.
+                Considere fazer upgrade do seu plano para mais capacidade.
               </p>
             </div>
             <Link href="/plans">
               <Button variant="outline" size="sm" data-testid="button-upgrade-plan">
-                Upgrade Plan
+                Fazer Upgrade
               </Button>
             </Link>
           </CardContent>
         </Card>
       )}
 
-      {/* Stats Grid */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <MetricCard
-          title="Total Clients"
+          title="Total de Clientes"
           value={stats?.totalClients?.toString() ?? "0"}
           icon={Users}
           isLoading={statsLoading}
           testId="card-metric-clients"
         />
         <MetricCard
-          title="Invoices This Month"
+          title="Faturas Este Mês"
           value={stats?.invoicesThisMonth?.toString() ?? "0"}
           subtitle={
             limitInvoices !== -1
-              ? `of ${limitInvoices} limit`
-              : "Unlimited"
+              ? `de ${limitInvoices} limite`
+              : "Ilimitado"
           }
           icon={FileText}
           trend={isNearLimit ? "warning" : undefined}
@@ -195,32 +201,30 @@ export default function Dashboard() {
           testId="card-metric-invoices"
         />
         <MetricCard
-          title="Total Revenue"
-          value={stats?.totalRevenue ?? "$0"}
+          title="Receita Total"
+          value={stats?.totalRevenue?.replace("$", "R$") ?? "R$0"}
           icon={TrendingUp}
           trend="up"
           isLoading={statsLoading}
           testId="card-metric-revenue"
         />
         <MetricCard
-          title="Pending Amount"
-          value={stats?.pendingAmount ?? "$0"}
-          subtitle="Awaiting payment"
+          title="Valor Pendente"
+          value={stats?.pendingAmount?.replace("$", "R$") ?? "R$0"}
+          subtitle="Aguardando pagamento"
           icon={TrendingUp}
           isLoading={statsLoading}
           testId="card-metric-pending"
         />
       </div>
 
-      {/* Tables Row */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Recent Invoices */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-4">
-            <CardTitle className="text-lg font-medium">Recent Invoices</CardTitle>
+            <CardTitle className="text-lg font-medium">Faturas Recentes</CardTitle>
             <Link href="/invoices">
               <Button variant="ghost" size="sm" data-testid="link-view-all-invoices">
-                View All
+                Ver Todas
                 <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
             </Link>
@@ -235,10 +239,10 @@ export default function Dashboard() {
             ) : !recentInvoices?.length ? (
               <div className="text-center py-8">
                 <FileText className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground">No invoices yet</p>
+                <p className="text-sm text-muted-foreground">Nenhuma fatura ainda</p>
                 <Link href="/invoices">
                   <Button variant="outline" size="sm" className="mt-3" data-testid="button-create-first-invoice">
-                    Create your first invoice
+                    Criar sua primeira fatura
                   </Button>
                 </Link>
               </div>
@@ -247,13 +251,13 @@ export default function Dashboard() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Invoice
+                      Fatura
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Client
+                      Cliente
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">
-                      Amount
+                      Valor
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
                       Status
@@ -271,10 +275,10 @@ export default function Dashboard() {
                         {invoice.invoiceNumber}
                       </TableCell>
                       <TableCell className="text-sm">
-                        {invoice.client?.name ?? "Unknown"}
+                        {invoice.client?.name ?? "Desconhecido"}
                       </TableCell>
                       <TableCell className="text-right font-mono text-sm">
-                        ${parseFloat(invoice.total || "0").toLocaleString("en-US", {
+                        R${parseFloat(invoice.total || "0").toLocaleString("pt-BR", {
                           minimumFractionDigits: 2,
                         })}
                       </TableCell>
@@ -289,13 +293,12 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        {/* Recent Clients */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-4">
-            <CardTitle className="text-lg font-medium">Recent Clients</CardTitle>
+            <CardTitle className="text-lg font-medium">Clientes Recentes</CardTitle>
             <Link href="/clients">
               <Button variant="ghost" size="sm" data-testid="link-view-all-clients">
-                View All
+                Ver Todos
                 <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
             </Link>
@@ -310,10 +313,10 @@ export default function Dashboard() {
             ) : !recentClients?.length ? (
               <div className="text-center py-8">
                 <Users className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground">No clients yet</p>
+                <p className="text-sm text-muted-foreground">Nenhum cliente ainda</p>
                 <Link href="/clients">
                   <Button variant="outline" size="sm" className="mt-3" data-testid="button-add-first-client">
-                    Add your first client
+                    Adicionar seu primeiro cliente
                   </Button>
                 </Link>
               </div>
@@ -322,13 +325,13 @@ export default function Dashboard() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Name
+                      Nome
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Company
+                      Empresa
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Added
+                      Adicionado
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -347,7 +350,7 @@ export default function Dashboard() {
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {client.createdAt
-                          ? format(new Date(client.createdAt), "MMM d")
+                          ? format(new Date(client.createdAt), "dd MMM", { locale: ptBR })
                           : "-"}
                       </TableCell>
                     </TableRow>

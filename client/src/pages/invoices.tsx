@@ -70,27 +70,35 @@ import { format } from "date-fns";
 import type { Buyer, Client, InvoiceWithBuyer, InvoiceWithClient, Plan, Office } from "@shared/schema";
 
 const officeInvoiceFormSchema = z.object({
-  buyerId: z.string().min(1, "Buyer is required"),
-  invoiceNumber: z.string().min(1, "Invoice number is required"),
-  total: z.string().min(1, "Total amount is required"),
+  buyerId: z.string().min(1, "Cliente é obrigatório"),
+  invoiceNumber: z.string().min(1, "Número da fatura é obrigatório"),
+  total: z.string().min(1, "Valor total é obrigatório"),
   status: z.enum(["open", "pending", "paid", "overdue"]),
-  issueDate: z.string().min(1, "Issue date is required"),
+  issueDate: z.string().min(1, "Data de emissão é obrigatória"),
   dueDate: z.string().optional(),
   notes: z.string().optional(),
 });
 
 const legacyInvoiceFormSchema = z.object({
-  clientId: z.string().min(1, "Client is required"),
-  invoiceNumber: z.string().min(1, "Invoice number is required"),
-  amount: z.string().min(1, "Amount is required"),
+  clientId: z.string().min(1, "Cliente é obrigatório"),
+  invoiceNumber: z.string().min(1, "Número da fatura é obrigatório"),
+  amount: z.string().min(1, "Valor é obrigatório"),
   status: z.enum(["pending", "paid", "overdue"]),
-  issueDate: z.string().min(1, "Issue date is required"),
+  issueDate: z.string().min(1, "Data de emissão é obrigatória"),
   dueDate: z.string().optional(),
   description: z.string().optional(),
 });
 
 type OfficeInvoiceFormData = z.infer<typeof officeInvoiceFormSchema>;
 type LegacyInvoiceFormData = z.infer<typeof legacyInvoiceFormSchema>;
+
+const statusLabels: Record<string, string> = {
+  paid: "Pago",
+  pending: "Pendente",
+  overdue: "Atrasado",
+  open: "Aberto",
+  sent: "Enviado",
+};
 
 function StatusBadge({ status }: { status: string }) {
   const variants: Record<string, "default" | "secondary" | "destructive"> = {
@@ -101,8 +109,8 @@ function StatusBadge({ status }: { status: string }) {
   };
 
   return (
-    <Badge variant={variants[status] || "secondary"} className="capitalize">
-      {status}
+    <Badge variant={variants[status] || "secondary"}>
+      {statusLabels[status] || status}
     </Badge>
   );
 }
@@ -158,12 +166,12 @@ function OfficeInvoicesView() {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/office-stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      toast({ title: "Invoice created successfully" });
+      toast({ title: "Fatura criada com sucesso" });
       handleCloseForm();
     },
     onError: (error: Error) => {
       toast({
-        title: "Error creating invoice",
+        title: "Erro ao criar fatura",
         description: error.message,
         variant: "destructive",
       });
@@ -181,12 +189,12 @@ function OfficeInvoicesView() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/office-stats"] });
-      toast({ title: "Invoice updated successfully" });
+      toast({ title: "Fatura atualizada com sucesso" });
       handleCloseForm();
     },
     onError: (error: Error) => {
       toast({
-        title: "Error updating invoice",
+        title: "Erro ao atualizar fatura",
         description: error.message,
         variant: "destructive",
       });
@@ -201,12 +209,12 @@ function OfficeInvoicesView() {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/office-stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      toast({ title: "Invoice deleted successfully" });
+      toast({ title: "Fatura excluída com sucesso" });
       setDeletingInvoice(null);
     },
     onError: (error: Error) => {
       toast({
-        title: "Error deleting invoice",
+        title: "Erro ao excluir fatura",
         description: error.message,
         variant: "destructive",
       });
@@ -219,11 +227,11 @@ function OfficeInvoicesView() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
-      toast({ title: "Invoice sent successfully" });
+      toast({ title: "Fatura enviada com sucesso" });
     },
     onError: (error: Error) => {
       toast({
-        title: "Error sending invoice",
+        title: "Erro ao enviar fatura",
         description: error.message,
         variant: "destructive",
       });
@@ -236,13 +244,13 @@ function OfficeInvoicesView() {
     },
     onSuccess: (data: { message: string; type: string }) => {
       toast({ 
-        title: data.type === "overdue" ? "Overdue notice sent" : "Reminder sent",
-        description: "The client will receive an email notification."
+        title: data.type === "overdue" ? "Aviso de atraso enviado" : "Lembrete enviado",
+        description: "O cliente receberá uma notificação por email."
       });
     },
     onError: (error: Error) => {
       toast({
-        title: "Error sending reminder",
+        title: "Erro ao enviar lembrete",
         description: error.message,
         variant: "destructive",
       });
@@ -312,10 +320,10 @@ function OfficeInvoicesView() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold" data-testid="text-invoices-title">
-            Invoices
+            Faturas
           </h1>
           <p className="text-muted-foreground mt-1">
-            Create and manage your invoices
+            Crie e gerencie suas faturas
           </p>
         </div>
         <Button
@@ -324,7 +332,7 @@ function OfficeInvoicesView() {
           data-testid="button-create-invoice"
         >
           <Plus className="h-4 w-4 mr-2" />
-          Create Invoice
+          Criar Fatura
         </Button>
       </div>
 
@@ -333,10 +341,10 @@ function OfficeInvoicesView() {
           <CardContent className="p-4 flex items-center gap-4">
             <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
             <div className="flex-1">
-              <p className="text-sm font-medium">Monthly invoice limit reached</p>
+              <p className="text-sm font-medium">Limite mensal de faturas atingido</p>
               <p className="text-sm text-muted-foreground">
-                You've used all {limitInvoices} invoices for this month. Contact
-                your administrator to upgrade your plan.
+                Você usou todas as {limitInvoices} faturas deste mês. Entre em contato
+                com seu administrador para fazer upgrade do plano.
               </p>
             </div>
           </CardContent>
@@ -348,14 +356,14 @@ function OfficeInvoicesView() {
           <CardContent className="p-4 flex items-center gap-4">
             <AlertTriangle className="h-5 w-5 text-chart-4 shrink-0" />
             <div className="flex-1">
-              <p className="text-sm font-medium">No buyers yet</p>
+              <p className="text-sm font-medium">Nenhum cliente ainda</p>
               <p className="text-sm text-muted-foreground">
-                You need to add at least one buyer before creating invoices.
+                Você precisa adicionar pelo menos um cliente antes de criar faturas.
               </p>
             </div>
             <Link href="/buyers">
               <Button variant="outline" size="sm" data-testid="button-add-buyer-first">
-                Add Buyer
+                Adicionar Cliente
               </Button>
             </Link>
           </CardContent>
@@ -367,7 +375,7 @@ function OfficeInvoicesView() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search invoices..."
+            placeholder="Buscar faturas..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -376,14 +384,14 @@ function OfficeInvoicesView() {
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-40" data-testid="select-status-filter">
-            <SelectValue placeholder="All statuses" />
+            <SelectValue placeholder="Todos os status" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="open">Open</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="paid">Paid</SelectItem>
-            <SelectItem value="overdue">Overdue</SelectItem>
+            <SelectItem value="all">Todos os Status</SelectItem>
+            <SelectItem value="open">Aberto</SelectItem>
+            <SelectItem value="pending">Pendente</SelectItem>
+            <SelectItem value="paid">Pago</SelectItem>
+            <SelectItem value="overdue">Atrasado</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -391,7 +399,7 @@ function OfficeInvoicesView() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-lg font-medium">
-            Your Invoices ({filteredInvoices?.length ?? 0})
+            Suas Faturas ({filteredInvoices?.length ?? 0})
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -404,11 +412,11 @@ function OfficeInvoicesView() {
           ) : !filteredInvoices?.length ? (
             <div className="text-center py-12">
               <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-1">No invoices found</h3>
+              <h3 className="text-lg font-medium mb-1">Nenhuma fatura encontrada</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 {searchQuery || statusFilter !== "all"
-                  ? "Try adjusting your filters"
-                  : "Get started by creating your first invoice"}
+                  ? "Tente ajustar seus filtros"
+                  : "Comece criando sua primeira fatura"}
               </p>
               {!searchQuery && statusFilter === "all" && buyers?.length ? (
                 <Button
@@ -417,7 +425,7 @@ function OfficeInvoicesView() {
                   data-testid="button-create-first-invoice"
                 >
                   <Plus className="h-4 w-4 mr-2" />
-                  Create Invoice
+                  Criar Fatura
                 </Button>
               ) : null}
             </div>
@@ -427,10 +435,10 @@ function OfficeInvoicesView() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Invoice #
+                      Fatura #
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Buyer
+                      Cliente
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">
                       Total
@@ -439,13 +447,13 @@ function OfficeInvoicesView() {
                       Status
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Issue Date
+                      Emissão
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Due Date
+                      Vencimento
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">
-                      Actions
+                      Ações
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -459,7 +467,7 @@ function OfficeInvoicesView() {
                       <TableCell className="font-mono font-medium">
                         {invoice.invoiceNumber}
                       </TableCell>
-                      <TableCell>{invoice.buyer?.name ?? "Unknown"}</TableCell>
+                      <TableCell>{invoice.buyer?.name ?? "Desconhecido"}</TableCell>
                       <TableCell className="text-right font-mono">
                         ${parseFloat(invoice.total || "0").toLocaleString("en-US", {
                           minimumFractionDigits: 2,
@@ -542,7 +550,7 @@ function OfficeInvoicesView() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {editingInvoice ? "Edit Invoice" : "Create New Invoice"}
+              {editingInvoice ? "Editar Fatura" : "Nova Fatura"}
             </DialogTitle>
           </DialogHeader>
           <Form {...form}>
@@ -552,11 +560,11 @@ function OfficeInvoicesView() {
                 name="buyerId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Buyer *</FormLabel>
+                    <FormLabel>Cliente *</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-buyer">
-                          <SelectValue placeholder="Select a buyer" />
+                          <SelectValue placeholder="Selecione um cliente" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -578,12 +586,12 @@ function OfficeInvoicesView() {
                   name="invoiceNumber"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Invoice Number *</FormLabel>
+                      <FormLabel>Número da Fatura *</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <FileText className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                           <Input
-                            placeholder="INV-0001"
+                            placeholder="FAT-0001"
                             className="pl-9 font-mono"
                             data-testid="input-invoice-number"
                             {...field}
@@ -599,7 +607,7 @@ function OfficeInvoicesView() {
                   name="total"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Total Amount *</FormLabel>
+                      <FormLabel>Valor Total *</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -607,7 +615,7 @@ function OfficeInvoicesView() {
                             type="number"
                             step="0.01"
                             min="0"
-                            placeholder="0.00"
+                            placeholder="0,00"
                             className="pl-9 font-mono"
                             data-testid="input-total"
                             {...field}
@@ -632,10 +640,10 @@ function OfficeInvoicesView() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="open">Open</SelectItem>
-                        <SelectItem value="pending">Pending</SelectItem>
-                        <SelectItem value="paid">Paid</SelectItem>
-                        <SelectItem value="overdue">Overdue</SelectItem>
+                        <SelectItem value="open">Aberto</SelectItem>
+                        <SelectItem value="pending">Pendente</SelectItem>
+                        <SelectItem value="paid">Pago</SelectItem>
+                        <SelectItem value="overdue">Atrasado</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -648,7 +656,7 @@ function OfficeInvoicesView() {
                   name="issueDate"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Issue Date *</FormLabel>
+                      <FormLabel>Data de Emissão *</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -669,7 +677,7 @@ function OfficeInvoicesView() {
                   name="dueDate"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Due Date</FormLabel>
+                      <FormLabel>Data de Vencimento</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -691,10 +699,10 @@ function OfficeInvoicesView() {
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Notes</FormLabel>
+                    <FormLabel>Observações</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Additional notes..."
+                        placeholder="Observações adicionais..."
                         className="resize-none"
                         data-testid="input-notes"
                         {...field}
@@ -711,7 +719,7 @@ function OfficeInvoicesView() {
                   onClick={handleCloseForm}
                   data-testid="button-cancel"
                 >
-                  Cancel
+                  Cancelar
                 </Button>
                 <Button
                   type="submit"
@@ -719,10 +727,10 @@ function OfficeInvoicesView() {
                   data-testid="button-submit-invoice"
                 >
                   {isPending
-                    ? "Saving..."
+                    ? "Salvando..."
                     : editingInvoice
-                    ? "Update Invoice"
-                    : "Create Invoice"}
+                    ? "Atualizar Fatura"
+                    : "Criar Fatura"}
                 </Button>
               </div>
             </form>
@@ -733,20 +741,20 @@ function OfficeInvoicesView() {
       <AlertDialog open={!!deletingInvoice} onOpenChange={() => setDeletingInvoice(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Invoice</AlertDialogTitle>
+            <AlertDialogTitle>Excluir Fatura</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete invoice "{deletingInvoice?.invoiceNumber}"?
-              This action cannot be undone.
+              Tem certeza que deseja excluir a fatura "{deletingInvoice?.invoiceNumber}"?
+              Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-delete">Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deletingInvoice && deleteMutation.mutate(deletingInvoice.id)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-confirm-delete"
             >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteMutation.isPending ? "Excluindo..." : "Excluir"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -779,10 +787,10 @@ function SuperAdminInvoicesView() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold" data-testid="text-invoices-title">
-            All Invoices
+            Todas as Faturas
           </h1>
           <p className="text-muted-foreground mt-1">
-            View all invoices across all offices
+            Visualize todas as faturas de todos os escritórios
           </p>
         </div>
       </div>
@@ -792,7 +800,7 @@ function SuperAdminInvoicesView() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search invoices..."
+            placeholder="Buscar faturas..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -801,14 +809,14 @@ function SuperAdminInvoicesView() {
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-40" data-testid="select-status-filter">
-            <SelectValue placeholder="All statuses" />
+            <SelectValue placeholder="Todos os status" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="open">Open</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="paid">Paid</SelectItem>
-            <SelectItem value="overdue">Overdue</SelectItem>
+            <SelectItem value="all">Todos os Status</SelectItem>
+            <SelectItem value="open">Aberto</SelectItem>
+            <SelectItem value="pending">Pendente</SelectItem>
+            <SelectItem value="paid">Pago</SelectItem>
+            <SelectItem value="overdue">Atrasado</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -816,7 +824,7 @@ function SuperAdminInvoicesView() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-lg font-medium">
-            All Invoices ({filteredInvoices?.length ?? 0})
+            Todas as Faturas ({filteredInvoices?.length ?? 0})
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -829,11 +837,11 @@ function SuperAdminInvoicesView() {
           ) : !filteredInvoices?.length ? (
             <div className="text-center py-12">
               <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-1">No invoices found</h3>
+              <h3 className="text-lg font-medium mb-1">Nenhuma fatura encontrada</h3>
               <p className="text-sm text-muted-foreground">
                 {searchQuery || statusFilter !== "all"
-                  ? "Try adjusting your filters"
-                  : "No invoices have been created yet"}
+                  ? "Tente ajustar seus filtros"
+                  : "Nenhuma fatura foi criada ainda"}
               </p>
             </div>
           ) : (
@@ -842,13 +850,13 @@ function SuperAdminInvoicesView() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Invoice #
+                      Fatura #
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Office
+                      Escritório
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Buyer
+                      Cliente
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">
                       Total
@@ -857,10 +865,10 @@ function SuperAdminInvoicesView() {
                       Status
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Issue Date
+                      Emissão
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Due Date
+                      Vencimento
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -878,11 +886,11 @@ function SuperAdminInvoicesView() {
                         <div className="flex items-center gap-1">
                           <Building2 className="h-3 w-3 text-muted-foreground" />
                           <span className="text-sm">
-                            {(invoice as any).office?.name ?? "Unknown"}
+                            {(invoice as any).office?.name ?? "Desconhecido"}
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell>{invoice.buyer?.name ?? "Unknown"}</TableCell>
+                      <TableCell>{invoice.buyer?.name ?? "Desconhecido"}</TableCell>
                       <TableCell className="text-right font-mono">
                         ${parseFloat(invoice.total || "0").toLocaleString("en-US", {
                           minimumFractionDigits: 2,
@@ -964,12 +972,12 @@ function LegacyInvoicesView() {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      toast({ title: "Invoice created successfully" });
+      toast({ title: "Fatura criada com sucesso" });
       handleCloseForm();
     },
     onError: (error: Error) => {
       toast({
-        title: "Error creating invoice",
+        title: "Erro ao criar fatura",
         description: error.message,
         variant: "destructive",
       });
@@ -987,12 +995,12 @@ function LegacyInvoicesView() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-      toast({ title: "Invoice updated successfully" });
+      toast({ title: "Fatura atualizada com sucesso" });
       handleCloseForm();
     },
     onError: (error: Error) => {
       toast({
-        title: "Error updating invoice",
+        title: "Erro ao atualizar fatura",
         description: error.message,
         variant: "destructive",
       });
@@ -1007,12 +1015,12 @@ function LegacyInvoicesView() {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      toast({ title: "Invoice deleted successfully" });
+      toast({ title: "Fatura excluída com sucesso" });
       setDeletingInvoice(null);
     },
     onError: (error: Error) => {
       toast({
-        title: "Error deleting invoice",
+        title: "Erro ao excluir fatura",
         description: error.message,
         variant: "destructive",
       });
@@ -1037,7 +1045,7 @@ function LegacyInvoicesView() {
       });
     } else {
       setEditingInvoice(null);
-      const nextNumber = `INV-${String((invoices?.length ?? 0) + 1).padStart(4, "0")}`;
+      const nextNumber = `FAT-${String((invoices?.length ?? 0) + 1).padStart(4, "0")}`;
       form.reset({
         clientId: "",
         invoiceNumber: nextNumber,
@@ -1082,10 +1090,10 @@ function LegacyInvoicesView() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold" data-testid="text-invoices-title">
-            Invoices
+            Faturas
           </h1>
           <p className="text-muted-foreground mt-1">
-            Create and manage your invoices
+            Crie e gerencie suas faturas
           </p>
         </div>
         <Button
@@ -1094,7 +1102,7 @@ function LegacyInvoicesView() {
           data-testid="button-create-invoice"
         >
           <Plus className="h-4 w-4 mr-2" />
-          Create Invoice
+          Criar Fatura
         </Button>
       </div>
 
@@ -1103,15 +1111,15 @@ function LegacyInvoicesView() {
           <CardContent className="p-4 flex items-center gap-4">
             <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
             <div className="flex-1">
-              <p className="text-sm font-medium">Monthly invoice limit reached</p>
+              <p className="text-sm font-medium">Limite mensal de faturas atingido</p>
               <p className="text-sm text-muted-foreground">
-                You've used all {limitInvoices} invoices for this month. Upgrade
-                your plan to create more invoices.
+                Você usou todas as {limitInvoices} faturas deste mês. Faça upgrade
+                do seu plano para criar mais faturas.
               </p>
             </div>
             <Link href="/plans">
               <Button variant="outline" size="sm" data-testid="button-upgrade-plan">
-                Upgrade Plan
+                Fazer Upgrade
               </Button>
             </Link>
           </CardContent>
@@ -1123,14 +1131,14 @@ function LegacyInvoicesView() {
           <CardContent className="p-4 flex items-center gap-4">
             <AlertTriangle className="h-5 w-5 text-chart-4 shrink-0" />
             <div className="flex-1">
-              <p className="text-sm font-medium">No clients yet</p>
+              <p className="text-sm font-medium">Nenhum cliente ainda</p>
               <p className="text-sm text-muted-foreground">
-                You need to add at least one client before creating invoices.
+                Você precisa adicionar pelo menos um cliente antes de criar faturas.
               </p>
             </div>
             <Link href="/clients">
               <Button variant="outline" size="sm" data-testid="button-add-client-first">
-                Add Client
+                Adicionar Cliente
               </Button>
             </Link>
           </CardContent>
@@ -1142,7 +1150,7 @@ function LegacyInvoicesView() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search invoices..."
+            placeholder="Buscar faturas..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -1151,13 +1159,13 @@ function LegacyInvoicesView() {
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-40" data-testid="select-status-filter">
-            <SelectValue placeholder="All statuses" />
+            <SelectValue placeholder="Todos os status" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="paid">Paid</SelectItem>
-            <SelectItem value="overdue">Overdue</SelectItem>
+            <SelectItem value="all">Todos os Status</SelectItem>
+            <SelectItem value="pending">Pendente</SelectItem>
+            <SelectItem value="paid">Pago</SelectItem>
+            <SelectItem value="overdue">Atrasado</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -1165,7 +1173,7 @@ function LegacyInvoicesView() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-lg font-medium">
-            All Invoices ({filteredInvoices?.length ?? 0})
+            Todas as Faturas ({filteredInvoices?.length ?? 0})
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -1178,11 +1186,11 @@ function LegacyInvoicesView() {
           ) : !filteredInvoices?.length ? (
             <div className="text-center py-12">
               <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-1">No invoices found</h3>
+              <h3 className="text-lg font-medium mb-1">Nenhuma fatura encontrada</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 {searchQuery || statusFilter !== "all"
-                  ? "Try adjusting your filters"
-                  : "Get started by creating your first invoice"}
+                  ? "Tente ajustar seus filtros"
+                  : "Comece criando sua primeira fatura"}
               </p>
               {!searchQuery && statusFilter === "all" && clients?.length ? (
                 <Button
@@ -1191,7 +1199,7 @@ function LegacyInvoicesView() {
                   data-testid="button-create-first-invoice"
                 >
                   <Plus className="h-4 w-4 mr-2" />
-                  Create Invoice
+                  Criar Fatura
                 </Button>
               ) : null}
             </div>
@@ -1201,25 +1209,25 @@ function LegacyInvoicesView() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Invoice #
+                      Fatura #
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Client
+                      Cliente
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">
-                      Amount
+                      Valor
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
                       Status
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Issue Date
+                      Emissão
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Due Date
+                      Vencimento
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">
-                      Actions
+                      Ações
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1233,7 +1241,7 @@ function LegacyInvoicesView() {
                       <TableCell className="font-mono font-medium">
                         {invoice.invoiceNumber}
                       </TableCell>
-                      <TableCell>{invoice.client?.name ?? "Unknown"}</TableCell>
+                      <TableCell>{invoice.client?.name ?? "Desconhecido"}</TableCell>
                       <TableCell className="text-right font-mono">
                         ${parseFloat(invoice.total || "0").toLocaleString("en-US", {
                           minimumFractionDigits: 2,
@@ -1285,7 +1293,7 @@ function LegacyInvoicesView() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {editingInvoice ? "Edit Invoice" : "Create New Invoice"}
+              {editingInvoice ? "Editar Fatura" : "Nova Fatura"}
             </DialogTitle>
           </DialogHeader>
           <Form {...form}>
@@ -1295,11 +1303,11 @@ function LegacyInvoicesView() {
                 name="clientId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Client *</FormLabel>
+                    <FormLabel>Cliente *</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-client">
-                          <SelectValue placeholder="Select a client" />
+                          <SelectValue placeholder="Selecione um cliente" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -1321,12 +1329,12 @@ function LegacyInvoicesView() {
                   name="invoiceNumber"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Invoice Number *</FormLabel>
+                      <FormLabel>Número da Fatura *</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <FileText className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                           <Input
-                            placeholder="INV-0001"
+                            placeholder="FAT-0001"
                             className="pl-9 font-mono"
                             data-testid="input-invoice-number"
                             {...field}
@@ -1342,7 +1350,7 @@ function LegacyInvoicesView() {
                   name="amount"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Amount *</FormLabel>
+                      <FormLabel>Valor *</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -1350,7 +1358,7 @@ function LegacyInvoicesView() {
                             type="number"
                             step="0.01"
                             min="0"
-                            placeholder="0.00"
+                            placeholder="0,00"
                             className="pl-9 font-mono"
                             data-testid="input-amount"
                             {...field}
@@ -1375,9 +1383,9 @@ function LegacyInvoicesView() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="pending">Pending</SelectItem>
-                        <SelectItem value="paid">Paid</SelectItem>
-                        <SelectItem value="overdue">Overdue</SelectItem>
+                        <SelectItem value="pending">Pendente</SelectItem>
+                        <SelectItem value="paid">Pago</SelectItem>
+                        <SelectItem value="overdue">Atrasado</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -1390,7 +1398,7 @@ function LegacyInvoicesView() {
                   name="issueDate"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Issue Date *</FormLabel>
+                      <FormLabel>Data de Emissão *</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -1411,7 +1419,7 @@ function LegacyInvoicesView() {
                   name="dueDate"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Due Date</FormLabel>
+                      <FormLabel>Data de Vencimento</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -1433,10 +1441,10 @@ function LegacyInvoicesView() {
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Description</FormLabel>
+                    <FormLabel>Descrição</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Invoice description..."
+                        placeholder="Descrição da fatura..."
                         className="resize-none"
                         data-testid="input-description"
                         {...field}
@@ -1453,7 +1461,7 @@ function LegacyInvoicesView() {
                   onClick={handleCloseForm}
                   data-testid="button-cancel"
                 >
-                  Cancel
+                  Cancelar
                 </Button>
                 <Button
                   type="submit"
@@ -1461,10 +1469,10 @@ function LegacyInvoicesView() {
                   data-testid="button-submit-invoice"
                 >
                   {isPending
-                    ? "Saving..."
+                    ? "Salvando..."
                     : editingInvoice
-                    ? "Update Invoice"
-                    : "Create Invoice"}
+                    ? "Atualizar Fatura"
+                    : "Criar Fatura"}
                 </Button>
               </div>
             </form>
@@ -1475,20 +1483,20 @@ function LegacyInvoicesView() {
       <AlertDialog open={!!deletingInvoice} onOpenChange={() => setDeletingInvoice(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Invoice</AlertDialogTitle>
+            <AlertDialogTitle>Excluir Fatura</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete invoice "{deletingInvoice?.invoiceNumber}"?
-              This action cannot be undone.
+              Tem certeza que deseja excluir a fatura "{deletingInvoice?.invoiceNumber}"?
+              Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-delete">Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deletingInvoice && deleteMutation.mutate(deletingInvoice.id)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-confirm-delete"
             >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteMutation.isPending ? "Excluindo..." : "Excluir"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

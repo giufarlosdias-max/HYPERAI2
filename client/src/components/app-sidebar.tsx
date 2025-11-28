@@ -5,7 +5,7 @@ import {
   FileText,
   CreditCard,
   LogOut,
-  Calculator,
+  Zap,
   Building2,
   Settings,
   BarChart3,
@@ -33,27 +33,27 @@ import type { Plan } from "@shared/schema";
 
 const superAdminMenuItems = [
   {
-    title: "Dashboard",
+    title: "Painel",
     url: "/",
     icon: LayoutDashboard,
   },
   {
-    title: "Offices",
+    title: "Escritórios",
     url: "/offices",
     icon: Building2,
   },
   {
-    title: "All Invoices",
+    title: "Todas as Faturas",
     url: "/invoices",
     icon: FileText,
   },
   {
-    title: "Reports",
+    title: "Relatórios",
     url: "/reports",
     icon: BarChart3,
   },
   {
-    title: "System Settings",
+    title: "Configurações",
     url: "/settings",
     icon: Settings,
   },
@@ -61,27 +61,27 @@ const superAdminMenuItems = [
 
 const officeMenuItems = [
   {
-    title: "Dashboard",
+    title: "Painel",
     url: "/",
     icon: LayoutDashboard,
   },
   {
-    title: "Buyers",
+    title: "Clientes",
     url: "/buyers",
     icon: Users,
   },
   {
-    title: "Invoices",
+    title: "Faturas",
     url: "/invoices",
     icon: FileText,
   },
   {
-    title: "Reports",
+    title: "Relatórios",
     url: "/reports",
     icon: BarChart3,
   },
   {
-    title: "Settings",
+    title: "Configurações",
     url: "/settings",
     icon: Settings,
   },
@@ -89,22 +89,22 @@ const officeMenuItems = [
 
 const defaultMenuItems = [
   {
-    title: "Dashboard",
+    title: "Painel",
     url: "/",
     icon: LayoutDashboard,
   },
   {
-    title: "Clients",
+    title: "Clientes",
     url: "/clients",
     icon: Users,
   },
   {
-    title: "Invoices",
+    title: "Faturas",
     url: "/invoices",
     icon: FileText,
   },
   {
-    title: "Plans",
+    title: "Planos",
     url: "/plans",
     icon: CreditCard,
   },
@@ -147,11 +147,16 @@ export function AppSidebar() {
       <SidebarHeader className="p-4">
         <Link href="/" className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary">
-            <Calculator className="h-5 w-5 text-primary-foreground" />
+            <Zap className="h-5 w-5 text-primary-foreground" />
           </div>
-          <span className="text-xl font-semibold" data-testid="text-app-name">
-            AccountPro
-          </span>
+          <div className="flex flex-col">
+            <span className="text-lg font-bold leading-tight" data-testid="text-app-name">
+              HYPERAI
+            </span>
+            <span className="text-[10px] text-muted-foreground leading-tight">
+              AmbnTech
+            </span>
+          </div>
         </Link>
         {isSuperAdmin && (
           <Badge variant="secondary" className="ml-2 mt-2" data-testid="badge-role">
@@ -198,14 +203,14 @@ export function AppSidebar() {
         {!isSuperAdmin && currentPlan && (
           <SidebarGroup className="mt-auto">
             <SidebarGroupLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Plan Usage
+              Uso do Plano
             </SidebarGroupLabel>
             <SidebarGroupContent className="px-2">
               <div className="rounded-md border p-3 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium">{currentPlan.name}</span>
                   <Badge variant="secondary" className="text-xs" data-testid="badge-plan">
-                    Current
+                    Atual
                   </Badge>
                 </div>
                 {limitInvoices !== -1 ? (
@@ -219,12 +224,12 @@ export function AppSidebar() {
                       className={`text-xs ${isAtLimit ? "text-destructive" : isNearLimit ? "text-chart-4" : "text-muted-foreground"}`}
                       data-testid="text-usage"
                     >
-                      {usedInvoices} of {limitInvoices} invoices this month
+                      {usedInvoices} de {limitInvoices} faturas este mês
                     </p>
                   </>
                 ) : (
                   <p className="text-xs text-muted-foreground" data-testid="text-usage">
-                    Unlimited invoices
+                    Faturas ilimitadas
                   </p>
                 )}
               </div>
@@ -238,7 +243,7 @@ export function AppSidebar() {
             {user?.profileImageUrl && (
               <AvatarImage
                 src={user.profileImageUrl}
-                alt="Profile"
+                alt="Perfil"
                 className="object-cover"
               />
             )}
@@ -250,14 +255,14 @@ export function AppSidebar() {
             <p className="text-sm font-medium truncate" data-testid="text-username">
               {user?.firstName && user?.lastName
                 ? `${user.firstName} ${user.lastName}`
-                : user?.email || "User"}
+                : user?.email || "Usuário"}
             </p>
             <p className="text-xs text-muted-foreground truncate" data-testid="text-user-email">
               {user?.email || ""}
             </p>
           </div>
           <a href="/api/logout" data-testid="link-logout">
-            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Log out">
+            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Sair">
               <LogOut className="h-4 w-4" />
             </Button>
           </a>

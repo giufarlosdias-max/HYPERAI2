@@ -1,0 +1,108 @@
+Você agora é um desenvolvedor full-stack especialista em React, Next.js, Node, Tailwind, PostgreSQL, Auth e integrações com APIs externas. Quero que você transforme completamente este projeto em um sistema profissional chamado:
+
+*Nome do sistema/empresa:* AmbnTech HYPERAI
+*Slogan:* SUA EMPRESA NA PALMA DA MÃO
+
+FAÇA TUDO A SEGUIR:
+
+─────────────────────────────
+🔁 1) REBRANDING COMPLETO
+─────────────────────────────
+- Troque todas as referências do projeto para o novo nome
+- Use o slogan em locais apropriados
+- Traduza TODO o sistema para *português do Brasil*:
+  menus, botões, formulários, mensagens, tooltips, títulos, alerts, erros e páginas 404
+
+─────────────────────────────
+🎨 2) IDENTIDADE VISUAL
+─────────────────────────────
+Tema deve ser poderoso, tecnológico e futurista:
+
+*Cor Primária:* Laranja queimado (#FF6600)
+*Cor Secundária:* Preto ou Cinza grafite
+
+- Ajustar Tailwind config se necessário
+- Aplicar essas cores no header, sidebar, botões, dashboards e links
+- Perguntar onde farei upload da logo e configurar para ser usada em:
+  /public/logo.png
+  - Header
+  - Área de login
+  - Sidebar
+  - Página inicial
+
+─────────────────────────────
+👑 3) ADMINISTRADOR PRINCIPAL
+─────────────────────────────
+Crie o usuário master com permissões máximas:
+
+email: giufarlosdias@hotmail.com  
+senha: Hyperai@123  
+telefone: 38988289588  
+
+- Configurar este usuário como "super_admin"
+- Garantir que todas as telas permitidas sejam acessíveis por ele
+
+─────────────────────────────
+⚡ 4) MÓDULOS PRO QUE DEVEM SER CRIADOS
+─────────────────────────────
+
+A) *Dashboard PRO*
+- Cards com números dinâmicos
+- Gráfico de linha: faturamento mensal
+- Gráfico de pizza: clientes novos x recorrentes
+- Widget mostrando o último login do usuário
+
+B) *Integração WhatsApp (Z-API)*
+- Tela de configuração da instância
+- Campo para colocar:
+  - ID da instância
+  - Token
+- Botão "Enviar mensagem de teste"
+- API que envia mensagem para o número cadastrado do cliente
+- Registrar logs no sistema
+
+C) *Assistente HYPERAI*
+- Chat interno com IA
+- Caixa de perguntas
+- Respostas usando contexto do sistema
+- Ícone no canto inferior direito
+
+D) *Área de Clientes*
+- Cadastro
+- Edição
+- Histórico
+- Contratos e status
+
+E) *Financeiro Simplificado*
+- Tabela de cobranças
+- Status (pago, pendente, atrasado)
+- Geração de fatura PDF simples com logo
+
+F) *Modo Escuro*
+- Interruptor no sidebar
+- Salvar preferência do usuário
+
+G) *Notificações*
+- Toasts traduzidos em português
+
+─────────────────────────────
+🌐 5) PUBLICAÇÃO
+─────────────────────────────
+- Após finalizar tudo, publique a versão atualizada
+- Me envie o link final do app pronto para uso
+- Certifique-se de que a URL de preview funcione sem erros
+- Remova textos em inglês remanescentes
+
+─────────────────────────────
+🚀 INSTRUÇÕES PARA VOCÊ (AGENTE)
+─────────────────────────────
+- Execute as tarefas uma por vez
+- Informe quando concluir cada etapa
+- Me mostre capturas de tela ou preview antes de publicar
+- Pergunte somente quando necessário
+- Não apagar funcionalidades existentes
+- Se necessário criar arquivos ou rotas, crie automaticamente
+
+Agora, inicie a execução imediata da FASE 1:
+*Rebranding + tradução completa da interface*
+e me avise quando terminar para prosseguirmos para as próximas fases.

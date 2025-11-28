@@ -3,94 +3,98 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
-  Calculator,
+  Zap,
   Users,
   FileText,
   BarChart3,
   Shield,
-  Zap,
+  Rocket,
   Check,
   ArrowRight,
+  MessageSquare,
+  Bot,
 } from "lucide-react";
 
 const features = [
   {
     icon: Users,
-    title: "Client Management",
+    title: "Gestão de Clientes",
     description:
-      "Keep all your client information organized in one place. Easy to search, filter, and manage.",
+      "Mantenha todas as informações dos seus clientes organizadas em um só lugar. Fácil de pesquisar, filtrar e gerenciar.",
   },
   {
     icon: FileText,
-    title: "Invoice Creation",
+    title: "Criação de Faturas",
     description:
-      "Create professional invoices in seconds. Track payment status and send reminders automatically.",
+      "Crie faturas profissionais em segundos. Acompanhe o status de pagamento e envie lembretes automaticamente.",
   },
   {
     icon: BarChart3,
-    title: "Business Insights",
+    title: "Insights de Negócio",
     description:
-      "Get a clear overview of your practice with real-time metrics and analytics on your dashboard.",
+      "Tenha uma visão clara do seu negócio com métricas em tempo real e análises no seu painel.",
   },
   {
     icon: Shield,
-    title: "Secure & Reliable",
+    title: "Seguro e Confiável",
     description:
-      "Your data is protected with enterprise-grade security. Regular backups ensure nothing is ever lost.",
+      "Seus dados são protegidos com segurança de nível empresarial. Backups regulares garantem que nada seja perdido.",
   },
   {
-    icon: Zap,
-    title: "Fast & Efficient",
+    icon: MessageSquare,
+    title: "Integração WhatsApp",
     description:
-      "Streamlined workflows help you work faster. Spend less time on admin, more time growing your practice.",
+      "Envie mensagens e lembretes diretamente para seus clientes via WhatsApp com nossa integração Z-API.",
   },
   {
-    icon: Calculator,
-    title: "Built for Accountants",
+    icon: Bot,
+    title: "Assistente HYPERAI",
     description:
-      "Every feature is designed with accountants in mind. No unnecessary complexity, just what you need.",
+      "Tire suas dúvidas instantaneamente com nosso assistente de IA integrado. Suporte inteligente 24/7.",
   },
 ];
 
 const pricingPlans = [
   {
-    name: "Starter",
-    price: "19",
-    description: "Perfect for individual accountants just getting started",
-    limit: "50 invoices/month",
+    name: "Inicial",
+    price: "97",
+    description: "Perfeito para profissionais autônomos começando",
+    limit: "50 faturas/mês",
     features: [
-      "Up to 50 invoices per month",
-      "Unlimited clients",
-      "Basic dashboard",
-      "Email support",
+      "Até 50 faturas por mês",
+      "Clientes ilimitados",
+      "Painel básico",
+      "Suporte por email",
     ],
   },
   {
-    name: "Professional",
-    price: "49",
-    description: "For growing practices that need more capacity",
-    limit: "200 invoices/month",
+    name: "Profissional",
+    price: "197",
+    description: "Para negócios em crescimento que precisam de mais",
+    limit: "200 faturas/mês",
     features: [
-      "Up to 200 invoices per month",
-      "Unlimited clients",
-      "Advanced analytics",
-      "Priority support",
-      "Custom invoice templates",
+      "Até 200 faturas por mês",
+      "Clientes ilimitados",
+      "Análises avançadas",
+      "Suporte prioritário",
+      "Modelos de fatura personalizados",
+      "Integração WhatsApp",
     ],
     isPopular: true,
   },
   {
-    name: "Enterprise",
-    price: "99",
-    description: "For established firms with high volume needs",
-    limit: "Unlimited",
+    name: "Empresarial",
+    price: "397",
+    description: "Para empresas estabelecidas com alto volume",
+    limit: "Ilimitado",
     features: [
-      "Unlimited invoices",
-      "Unlimited clients",
-      "Full analytics suite",
-      "Dedicated support",
-      "Custom integrations",
-      "Team collaboration",
+      "Faturas ilimitadas",
+      "Clientes ilimitados",
+      "Suite completa de análises",
+      "Suporte dedicado",
+      "Integrações personalizadas",
+      "Colaboração em equipe",
+      "Assistente HYPERAI",
     ],
   },
 ];
@@ -103,17 +107,22 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary">
-              <Calculator className="h-5 w-5 text-primary-foreground" />
+              <Zap className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="text-xl font-semibold" data-testid="text-landing-logo">
-              AccountPro
-            </span>
+            <div className="flex flex-col">
+              <span className="text-lg font-bold leading-tight" data-testid="text-landing-logo">
+                HYPERAI
+              </span>
+              <span className="text-[10px] text-muted-foreground leading-tight">
+                AmbnTech
+              </span>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <a href="/api/login">
               <Button data-testid="button-login">
-                Log In
+                Entrar
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </a>
@@ -125,23 +134,23 @@ export default function Landing() {
       <section className="py-20 px-6">
         <div className="max-w-4xl mx-auto text-center space-y-6">
           <Badge variant="secondary" className="px-4 py-1.5" data-testid="badge-hero">
-            Trusted by 1,000+ accountants
+            Confiado por mais de 1.000 empresas
           </Badge>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight">
-            Professional accounting
+            Sua empresa
             <br />
-            <span className="text-primary">made simple</span>
+            <span className="text-primary">na palma da mão</span>
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Streamline your accounting practice with powerful client management,
-            effortless invoicing, and insightful analytics. Focus on what matters
-            most — your clients.
+            Simplifique sua gestão empresarial com gerenciamento poderoso de clientes,
+            faturamento fácil e análises inteligentes. Foque no que importa
+            — seus clientes.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
             <a href="/api/login">
               <Button size="lg" className="px-8" data-testid="button-get-started">
-                Get Started Free
-                <ArrowRight className="ml-2 h-4 w-4" />
+                Começar Grátis
+                <Rocket className="ml-2 h-4 w-4" />
               </Button>
             </a>
           </div>
@@ -153,11 +162,11 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-semibold mb-4">
-              Everything you need to run your practice
+              Tudo que você precisa para administrar seu negócio
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Purpose-built tools for modern accountants. Simple, powerful, and
-              designed to save you time.
+              Ferramentas desenvolvidas para empresas modernas. Simples, poderosas e
+              projetadas para economizar seu tempo.
             </p>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -187,11 +196,11 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-semibold mb-4">
-              Simple, transparent pricing
+              Preços simples e transparentes
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Choose the plan that fits your practice. All plans include a 14-day
-              free trial.
+              Escolha o plano que se adapta ao seu negócio. Todos os planos incluem
+              14 dias de teste grátis.
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
@@ -203,7 +212,7 @@ export default function Landing() {
               >
                 {plan.isPopular && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge className="px-3" data-testid="badge-popular">Most Popular</Badge>
+                    <Badge className="px-3" data-testid="badge-popular">Mais Popular</Badge>
                   </div>
                 )}
                 <CardContent className="p-6 space-y-6">
@@ -214,8 +223,8 @@ export default function Landing() {
                     </p>
                   </div>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-bold">${plan.price}</span>
-                    <span className="text-muted-foreground">/month</span>
+                    <span className="text-4xl font-bold">R${plan.price}</span>
+                    <span className="text-muted-foreground">/mês</span>
                   </div>
                   <Badge variant="secondary" className="text-xs">
                     {plan.limit}
@@ -234,7 +243,7 @@ export default function Landing() {
                       variant={plan.isPopular ? "default" : "outline"}
                       data-testid={`button-select-${plan.name.toLowerCase()}`}
                     >
-                      Get Started
+                      Começar Agora
                     </Button>
                   </a>
                 </CardContent>
@@ -248,11 +257,11 @@ export default function Landing() {
       <section className="py-20 px-6 bg-primary text-primary-foreground">
         <div className="max-w-3xl mx-auto text-center space-y-6">
           <h2 className="text-3xl font-semibold">
-            Ready to streamline your practice?
+            Pronto para transformar seu negócio?
           </h2>
           <p className="text-primary-foreground/80">
-            Join thousands of accountants who are saving time and growing their
-            business with AccountPro.
+            Junte-se a milhares de empresas que estão economizando tempo e
+            crescendo com o HYPERAI.
           </p>
           <a href="/api/login">
             <Button
@@ -261,7 +270,7 @@ export default function Landing() {
               className="px-8"
               data-testid="button-cta-start"
             >
-              Start Your Free Trial
+              Iniciar Teste Grátis
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </a>
@@ -273,12 +282,15 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary">
-              <Calculator className="h-4 w-4 text-primary-foreground" />
+              <Zap className="h-4 w-4 text-primary-foreground" />
             </div>
-            <span className="font-medium">AccountPro</span>
+            <div className="flex flex-col">
+              <span className="font-bold text-sm leading-tight">HYPERAI</span>
+              <span className="text-[9px] text-muted-foreground leading-tight">AmbnTech</span>
+            </div>
           </div>
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} AccountPro. All rights reserved.
+            © {new Date().getFullYear()} AmbnTech HYPERAI. Todos os direitos reservados.
           </p>
         </div>
       </footer>

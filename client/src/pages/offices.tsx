@@ -60,11 +60,12 @@ import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import type { Office, Plan } from "@shared/schema";
 
 const officeFormSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.string().email("Valid email is required"),
+  name: z.string().min(1, "Nome é obrigatório"),
+  email: z.string().email("Email válido é obrigatório"),
   phone: z.string().optional(),
   address: z.string().optional(),
   planId: z.string().default("starter"),
@@ -77,7 +78,7 @@ type OfficeFormValues = z.infer<typeof officeFormSchema>;
 function StatusBadge({ isActive }: { isActive: boolean }) {
   return (
     <Badge variant={isActive ? "default" : "secondary"}>
-      {isActive ? "Active" : "Inactive"}
+      {isActive ? "Ativo" : "Inativo"}
     </Badge>
   );
 }
@@ -116,12 +117,12 @@ export default function Offices() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/offices"] });
-      toast({ title: "Office created successfully" });
+      toast({ title: "Escritório criado com sucesso" });
       setIsDialogOpen(false);
       form.reset();
     },
     onError: () => {
-      toast({ title: "Failed to create office", variant: "destructive" });
+      toast({ title: "Falha ao criar escritório", variant: "destructive" });
     },
   });
 
@@ -131,13 +132,13 @@ export default function Offices() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/offices"] });
-      toast({ title: "Office updated successfully" });
+      toast({ title: "Escritório atualizado com sucesso" });
       setIsDialogOpen(false);
       setEditingOffice(null);
       form.reset();
     },
     onError: () => {
-      toast({ title: "Failed to update office", variant: "destructive" });
+      toast({ title: "Falha ao atualizar escritório", variant: "destructive" });
     },
   });
 
@@ -147,11 +148,11 @@ export default function Offices() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/offices"] });
-      toast({ title: "Office deleted successfully" });
+      toast({ title: "Escritório excluído com sucesso" });
       setDeletingOffice(null);
     },
     onError: () => {
-      toast({ title: "Failed to delete office", variant: "destructive" });
+      toast({ title: "Falha ao excluir escritório", variant: "destructive" });
     },
   });
 
@@ -201,15 +202,15 @@ export default function Offices() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold" data-testid="text-offices-title">
-            Offices
+            Escritórios
           </h1>
           <p className="text-muted-foreground mt-1">
-            Manage all client offices and their subscription plans
+            Gerencie todos os escritórios e seus planos de assinatura
           </p>
         </div>
         <Button onClick={() => handleOpenDialog()} data-testid="button-add-office">
           <Plus className="h-4 w-4 mr-2" />
-          Add Office
+          Adicionar Escritório
         </Button>
       </div>
 
@@ -217,7 +218,7 @@ export default function Offices() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search offices..."
+            placeholder="Buscar escritórios..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -237,16 +238,16 @@ export default function Offices() {
           ) : !filteredOffices?.length ? (
             <div className="text-center py-12">
               <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">No offices found</h3>
+              <h3 className="text-lg font-medium mb-2">Nenhum escritório encontrado</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 {searchQuery
-                  ? "No offices match your search"
-                  : "Get started by adding your first office"}
+                  ? "Nenhum escritório corresponde à sua busca"
+                  : "Comece adicionando seu primeiro escritório"}
               </p>
               {!searchQuery && (
                 <Button onClick={() => handleOpenDialog()} data-testid="button-add-first-office">
                   <Plus className="h-4 w-4 mr-2" />
-                  Add Office
+                  Adicionar Escritório
                 </Button>
               )}
             </div>
@@ -255,22 +256,22 @@ export default function Offices() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Office
+                    Escritório
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Contact
+                    Contato
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Plan
+                    Plano
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">
-                    Usage
+                    Uso
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
                     Status
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Created
+                    Criado
                   </TableHead>
                   <TableHead className="w-10"></TableHead>
                 </TableRow>
@@ -301,13 +302,13 @@ export default function Offices() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right font-mono text-sm">
-                      {office.invoicesUsedThisMonth}/{office.monthlyInvoiceLimit === -1 ? "Unlimited" : office.monthlyInvoiceLimit}
+                      {office.invoicesUsedThisMonth}/{office.monthlyInvoiceLimit === -1 ? "Ilimitado" : office.monthlyInvoiceLimit}
                     </TableCell>
                     <TableCell>
                       <StatusBadge isActive={office.isActive ?? true} />
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {office.createdAt ? format(new Date(office.createdAt), "MMM d, yyyy") : "-"}
+                      {office.createdAt ? format(new Date(office.createdAt), "dd MMM yyyy", { locale: ptBR }) : "-"}
                     </TableCell>
                     <TableCell>
                       <DropdownMenu>
@@ -319,14 +320,14 @@ export default function Offices() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => handleOpenDialog(office)}>
                             <Pencil className="h-4 w-4 mr-2" />
-                            Edit
+                            Editar
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => setDeletingOffice(office)}
                             className="text-destructive"
                           >
                             <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
+                            Excluir
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -342,7 +343,7 @@ export default function Offices() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingOffice ? "Edit Office" : "Add New Office"}</DialogTitle>
+            <DialogTitle>{editingOffice ? "Editar Escritório" : "Novo Escritório"}</DialogTitle>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -351,9 +352,9 @@ export default function Offices() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Office Name</FormLabel>
+                    <FormLabel>Nome do Escritório</FormLabel>
                     <FormControl>
-                      <Input placeholder="Acme Corp" {...field} data-testid="input-office-name" />
+                      <Input placeholder="Empresa LTDA" {...field} data-testid="input-office-name" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -366,7 +367,7 @@ export default function Offices() {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="office@example.com" {...field} data-testid="input-office-email" />
+                      <Input placeholder="contato@empresa.com" {...field} data-testid="input-office-email" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -377,9 +378,9 @@ export default function Offices() {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone (Optional)</FormLabel>
+                    <FormLabel>Telefone (Opcional)</FormLabel>
                     <FormControl>
-                      <Input placeholder="+1 234 567 890" {...field} data-testid="input-office-phone" />
+                      <Input placeholder="(11) 99999-9999" {...field} data-testid="input-office-phone" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -390,9 +391,9 @@ export default function Offices() {
                 name="address"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Address (Optional)</FormLabel>
+                    <FormLabel>Endereço (Opcional)</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="123 Main St, City, Country" {...field} data-testid="input-office-address" />
+                      <Textarea placeholder="Rua Principal, 123, Cidade" {...field} data-testid="input-office-address" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -403,17 +404,17 @@ export default function Offices() {
                 name="planId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Subscription Plan</FormLabel>
+                    <FormLabel>Plano de Assinatura</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-office-plan">
-                          <SelectValue placeholder="Select a plan" />
+                          <SelectValue placeholder="Selecione um plano" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {plans?.map((plan) => (
                           <SelectItem key={plan.id} value={plan.id}>
-                            {plan.name} - ${plan.price}/mo
+                            {plan.name} - R${plan.price}/mês
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -429,7 +430,7 @@ export default function Offices() {
                   onClick={() => setIsDialogOpen(false)}
                   data-testid="button-cancel"
                 >
-                  Cancel
+                  Cancelar
                 </Button>
                 <Button
                   type="submit"
@@ -437,10 +438,10 @@ export default function Offices() {
                   data-testid="button-submit-office"
                 >
                   {createMutation.isPending || updateMutation.isPending
-                    ? "Saving..."
+                    ? "Salvando..."
                     : editingOffice
-                    ? "Update"
-                    : "Create"}
+                    ? "Atualizar"
+                    : "Criar"}
                 </Button>
               </div>
             </form>
@@ -451,20 +452,20 @@ export default function Offices() {
       <AlertDialog open={!!deletingOffice} onOpenChange={() => setDeletingOffice(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Office</AlertDialogTitle>
+            <AlertDialogTitle>Excluir Escritório</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{deletingOffice?.name}"? This action cannot be undone
-              and will also delete all associated buyers and invoices.
+              Tem certeza que deseja excluir "{deletingOffice?.name}"? Esta ação não pode ser desfeita
+              e também excluirá todos os clientes e faturas associados.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-delete">Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deletingOffice && deleteMutation.mutate(deletingOffice.id)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-confirm-delete"
             >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteMutation.isPending ? "Excluindo..." : "Excluir"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

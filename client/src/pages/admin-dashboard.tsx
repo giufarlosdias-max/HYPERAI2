@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Office, SuperAdminStats } from "@shared/schema";
@@ -89,7 +90,7 @@ function MetricCard({
 function StatusBadge({ isActive }: { isActive: boolean }) {
   return (
     <Badge variant={isActive ? "default" : "secondary"}>
-      {isActive ? "Active" : "Inactive"}
+      {isActive ? "Ativo" : "Inativo"}
     </Badge>
   );
 }
@@ -114,7 +115,7 @@ export default function AdminDashboard() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-semibold" data-testid="text-dashboard-title">
-              Super Admin Dashboard
+              Painel do Super Admin
             </h1>
             <Badge variant="secondary">
               <Shield className="h-3 w-3 mr-1" />
@@ -122,14 +123,14 @@ export default function AdminDashboard() {
             </Badge>
           </div>
           <p className="text-muted-foreground mt-1">
-            Welcome back{user?.firstName ? `, ${user.firstName}` : ""}! Manage all offices and view system-wide metrics.
+            Bem-vindo de volta{user?.firstName ? `, ${user.firstName}` : ""}! Gerencie todos os escritórios e veja métricas do sistema.
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Link href="/offices">
             <Button data-testid="button-add-office">
               <Plus className="h-4 w-4 mr-2" />
-              Add Office
+              Adicionar Escritório
             </Button>
           </Link>
         </div>
@@ -137,31 +138,31 @@ export default function AdminDashboard() {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <MetricCard
-          title="Total Offices"
+          title="Total de Escritórios"
           value={stats?.totalOffices?.toString() ?? "0"}
-          subtitle={`${stats?.activeOffices ?? 0} active`}
+          subtitle={`${stats?.activeOffices ?? 0} ativos`}
           icon={Building2}
           isLoading={statsLoading}
           testId="card-metric-offices"
         />
         <MetricCard
-          title="Total Buyers"
+          title="Total de Clientes"
           value={stats?.totalBuyers?.toString() ?? "0"}
           icon={Users}
           isLoading={statsLoading}
           testId="card-metric-buyers"
         />
         <MetricCard
-          title="Total Invoices"
+          title="Total de Faturas"
           value={stats?.totalInvoices?.toString() ?? "0"}
           icon={FileText}
           isLoading={statsLoading}
           testId="card-metric-invoices"
         />
         <MetricCard
-          title="Total Sold"
-          value={stats?.totalSold ?? "$0.00"}
-          subtitle={`Received: ${stats?.totalReceived ?? "$0.00"}`}
+          title="Total Vendido"
+          value={stats?.totalSold?.replace("$", "R$") ?? "R$0,00"}
+          subtitle={`Recebido: ${stats?.totalReceived?.replace("$", "R$") ?? "R$0,00"}`}
           icon={DollarSign}
           trend="up"
           isLoading={statsLoading}
@@ -171,26 +172,26 @@ export default function AdminDashboard() {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <MetricCard
-          title="To Receive"
-          value={stats?.totalToReceive ?? "$0.00"}
-          subtitle="Pending payments"
+          title="A Receber"
+          value={stats?.totalToReceive?.replace("$", "R$") ?? "R$0,00"}
+          subtitle="Pagamentos pendentes"
           icon={TrendingUp}
           isLoading={statsLoading}
           testId="card-metric-to-receive"
         />
         <MetricCard
-          title="Overdue Amount"
-          value={stats?.overdueAmount ?? "$0.00"}
-          subtitle={`${stats?.defaultPercentage ?? 0}% default rate`}
+          title="Valor em Atraso"
+          value={stats?.overdueAmount?.replace("$", "R$") ?? "R$0,00"}
+          subtitle={`${stats?.defaultPercentage ?? 0}% taxa de inadimplência`}
           icon={AlertTriangle}
           trend="warning"
           isLoading={statsLoading}
           testId="card-metric-overdue"
         />
         <MetricCard
-          title="Active Offices"
+          title="Escritórios Ativos"
           value={stats?.activeOffices?.toString() ?? "0"}
-          subtitle={`of ${stats?.totalOffices ?? 0} total`}
+          subtitle={`de ${stats?.totalOffices ?? 0} total`}
           icon={Building2}
           isLoading={statsLoading}
           testId="card-metric-active-offices"
@@ -199,10 +200,10 @@ export default function AdminDashboard() {
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-4">
-          <CardTitle className="text-lg font-medium">Recent Offices</CardTitle>
+          <CardTitle className="text-lg font-medium">Escritórios Recentes</CardTitle>
           <Link href="/offices">
             <Button variant="ghost" size="sm" data-testid="link-view-all-offices">
-              View All
+              Ver Todos
               <ArrowRight className="h-4 w-4 ml-1" />
             </Button>
           </Link>
@@ -217,10 +218,10 @@ export default function AdminDashboard() {
           ) : !recentOffices.length ? (
             <div className="text-center py-8">
               <Building2 className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-              <p className="text-sm text-muted-foreground">No offices yet</p>
+              <p className="text-sm text-muted-foreground">Nenhum escritório ainda</p>
               <Link href="/offices">
                 <Button variant="outline" size="sm" className="mt-3" data-testid="button-add-first-office">
-                  Add your first office
+                  Adicionar seu primeiro escritório
                 </Button>
               </Link>
             </div>
@@ -229,16 +230,16 @@ export default function AdminDashboard() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Office
+                    Escritório
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
                     Email
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Plan
+                    Plano
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">
-                    Invoices Used
+                    Faturas Usadas
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
                     Status
@@ -266,7 +267,7 @@ export default function AdminDashboard() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right font-mono text-sm">
-                      {office.invoicesUsedThisMonth}/{office.monthlyInvoiceLimit === -1 ? "Unlimited" : office.monthlyInvoiceLimit}
+                      {office.invoicesUsedThisMonth}/{office.monthlyInvoiceLimit === -1 ? "Ilimitado" : office.monthlyInvoiceLimit}
                     </TableCell>
                     <TableCell>
                       <StatusBadge isActive={office.isActive ?? true} />

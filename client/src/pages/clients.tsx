@@ -46,11 +46,12 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Plus, Search, Edit2, Trash2, Users, Mail, Phone, Building2 } from "lucide-react";
 import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import type { Client } from "@shared/schema";
 
 const clientFormSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email address").optional().or(z.literal("")),
+  name: z.string().min(1, "Nome é obrigatório"),
+  email: z.string().email("Endereço de email inválido").optional().or(z.literal("")),
   phone: z.string().optional(),
   company: z.string().optional(),
   address: z.string().optional(),
@@ -89,14 +90,14 @@ export default function Clients() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-      toast({ title: "Client created successfully" });
+      toast({ title: "Cliente criado com sucesso" });
       handleCloseForm();
     },
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: "Não autorizado",
+          description: "Você foi desconectado. Entrando novamente...",
           variant: "destructive",
         });
         setTimeout(() => {
@@ -105,7 +106,7 @@ export default function Clients() {
         return;
       }
       toast({
-        title: "Error creating client",
+        title: "Erro ao criar cliente",
         description: error.message,
         variant: "destructive",
       });
@@ -118,14 +119,14 @@ export default function Clients() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
-      toast({ title: "Client updated successfully" });
+      toast({ title: "Cliente atualizado com sucesso" });
       handleCloseForm();
     },
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: "Não autorizado",
+          description: "Você foi desconectado. Entrando novamente...",
           variant: "destructive",
         });
         setTimeout(() => {
@@ -134,7 +135,7 @@ export default function Clients() {
         return;
       }
       toast({
-        title: "Error updating client",
+        title: "Erro ao atualizar cliente",
         description: error.message,
         variant: "destructive",
       });
@@ -148,14 +149,14 @@ export default function Clients() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-      toast({ title: "Client deleted successfully" });
+      toast({ title: "Cliente excluído com sucesso" });
       setDeletingClient(null);
     },
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: "Não autorizado",
+          description: "Você foi desconectado. Entrando novamente...",
           variant: "destructive",
         });
         setTimeout(() => {
@@ -164,7 +165,7 @@ export default function Clients() {
         return;
       }
       toast({
-        title: "Error deleting client",
+        title: "Erro ao excluir cliente",
         description: error.message,
         variant: "destructive",
       });
@@ -223,28 +224,26 @@ export default function Clients() {
 
   return (
     <div className="p-6 space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold" data-testid="text-clients-title">
-            Clients
+            Clientes
           </h1>
           <p className="text-muted-foreground mt-1">
-            Manage your client database
+            Gerencie sua base de clientes
           </p>
         </div>
         <Button onClick={() => handleOpenForm()} data-testid="button-add-client">
           <Plus className="h-4 w-4 mr-2" />
-          Add Client
+          Adicionar Cliente
         </Button>
       </div>
 
-      {/* Search */}
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           type="search"
-          placeholder="Search clients..."
+          placeholder="Buscar clientes..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-9"
@@ -252,11 +251,10 @@ export default function Clients() {
         />
       </div>
 
-      {/* Clients Table */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-lg font-medium">
-            All Clients ({filteredClients?.length ?? 0})
+            Todos os Clientes ({filteredClients?.length ?? 0})
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -269,16 +267,16 @@ export default function Clients() {
           ) : !filteredClients?.length ? (
             <div className="text-center py-12">
               <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-1">No clients found</h3>
+              <h3 className="text-lg font-medium mb-1">Nenhum cliente encontrado</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 {searchQuery
-                  ? "Try adjusting your search"
-                  : "Get started by adding your first client"}
+                  ? "Tente ajustar sua busca"
+                  : "Comece adicionando seu primeiro cliente"}
               </p>
               {!searchQuery && (
                 <Button onClick={() => handleOpenForm()} data-testid="button-add-first-client">
                   <Plus className="h-4 w-4 mr-2" />
-                  Add Client
+                  Adicionar Cliente
                 </Button>
               )}
             </div>
@@ -288,22 +286,22 @@ export default function Clients() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Name
+                      Nome
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
                       Email
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Phone
+                      Telefone
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Company
+                      Empresa
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                      Added
+                      Adicionado
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">
-                      Actions
+                      Ações
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -326,7 +324,7 @@ export default function Clients() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {client.createdAt
-                          ? format(new Date(client.createdAt), "MMM d, yyyy")
+                          ? format(new Date(client.createdAt), "dd MMM yyyy", { locale: ptBR })
                           : "-"}
                       </TableCell>
                       <TableCell className="text-right">
@@ -358,12 +356,11 @@ export default function Clients() {
         </CardContent>
       </Card>
 
-      {/* Client Form Dialog */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {editingClient ? "Edit Client" : "Add New Client"}
+              {editingClient ? "Editar Cliente" : "Novo Cliente"}
             </DialogTitle>
           </DialogHeader>
           <Form {...form}>
@@ -373,12 +370,12 @@ export default function Clients() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name *</FormLabel>
+                    <FormLabel>Nome *</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
-                          placeholder="Client name"
+                          placeholder="Nome do cliente"
                           className="pl-9"
                           data-testid="input-client-name"
                           {...field}
@@ -401,7 +398,7 @@ export default function Clients() {
                           <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                           <Input
                             type="email"
-                            placeholder="client@example.com"
+                            placeholder="cliente@exemplo.com"
                             className="pl-9"
                             data-testid="input-client-email"
                             {...field}
@@ -417,12 +414,12 @@ export default function Clients() {
                   name="phone"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Phone</FormLabel>
+                      <FormLabel>Telefone</FormLabel>
                       <FormControl>
                         <div className="relative">
                           <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                           <Input
-                            placeholder="+1 (555) 000-0000"
+                            placeholder="(11) 99999-9999"
                             className="pl-9"
                             data-testid="input-client-phone"
                             {...field}
@@ -439,12 +436,12 @@ export default function Clients() {
                 name="company"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Company</FormLabel>
+                    <FormLabel>Empresa</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
-                          placeholder="Company name"
+                          placeholder="Nome da empresa"
                           className="pl-9"
                           data-testid="input-client-company"
                           {...field}
@@ -460,10 +457,10 @@ export default function Clients() {
                 name="address"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Address</FormLabel>
+                    <FormLabel>Endereço</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Full address"
+                        placeholder="Endereço completo"
                         className="resize-none"
                         rows={2}
                         data-testid="input-client-address"
@@ -479,10 +476,10 @@ export default function Clients() {
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Notes</FormLabel>
+                    <FormLabel>Observações</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Additional notes..."
+                        placeholder="Observações adicionais..."
                         className="resize-none"
                         rows={3}
                         data-testid="input-client-notes"
@@ -500,7 +497,7 @@ export default function Clients() {
                   onClick={handleCloseForm}
                   data-testid="button-cancel"
                 >
-                  Cancel
+                  Cancelar
                 </Button>
                 <Button
                   type="submit"
@@ -508,10 +505,10 @@ export default function Clients() {
                   data-testid="button-save-client"
                 >
                   {isPending
-                    ? "Saving..."
+                    ? "Salvando..."
                     : editingClient
-                    ? "Update Client"
-                    : "Add Client"}
+                    ? "Atualizar Cliente"
+                    : "Adicionar Cliente"}
                 </Button>
               </DialogFooter>
             </form>
@@ -519,30 +516,28 @@ export default function Clients() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation */}
       <AlertDialog
         open={!!deletingClient}
         onOpenChange={() => setDeletingClient(null)}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Client</AlertDialogTitle>
+            <AlertDialogTitle>Excluir Cliente</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{deletingClient?.name}"? This
-              action cannot be undone and will also delete all associated
-              invoices.
+              Tem certeza que deseja excluir "{deletingClient?.name}"? Esta
+              ação não pode ser desfeita e também excluirá todas as faturas associadas.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel data-testid="button-cancel-delete">
-              Cancel
+              Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deletingClient && deleteMutation.mutate(deletingClient.id)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-confirm-delete"
             >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteMutation.isPending ? "Excluindo..." : "Excluir"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
