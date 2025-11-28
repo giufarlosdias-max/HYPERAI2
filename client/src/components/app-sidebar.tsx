@@ -1,0 +1,187 @@
+import { Link, useLocation } from "wouter";
+import {
+  LayoutDashboard,
+  Users,
+  FileText,
+  CreditCard,
+  LogOut,
+  Calculator,
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarHeader,
+  SidebarFooter,
+} from "@/components/ui/sidebar";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
+import type { Plan } from "@shared/schema";
+
+const menuItems = [
+  {
+    title: "Dashboard",
+    url: "/",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "Clients",
+    url: "/clients",
+    icon: Users,
+  },
+  {
+    title: "Invoices",
+    url: "/invoices",
+    icon: FileText,
+  },
+  {
+    title: "Plans",
+    url: "/plans",
+    icon: CreditCard,
+  },
+];
+
+export function AppSidebar() {
+  const [location] = useLocation();
+  const { user } = useAuth();
+
+  const { data: plans } = useQuery<Plan[]>({
+    queryKey: ["/api/plans"],
+  });
+
+  const currentPlan = plans?.find((p) => p.id === user?.planId);
+  const usedInvoices = user?.invoicesUsedThisMonth ?? 0;
+  const limitInvoices = currentPlan?.monthlyLimit ?? 50;
+  const usagePercent =
+    limitInvoices === -1 ? 0 : Math.min((usedInvoices / limitInvoices) * 100, 100);
+  const isNearLimit = usagePercent >= 80;
+  const isAtLimit = usagePercent >= 100;
+
+  const getInitials = () => {
+    if (user?.firstName && user?.lastName) {
+      return `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
+    }
+    if (user?.email) {
+      return user.email[0].toUpperCase();
+    }
+    return "U";
+  };
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="p-4">
+        <Link href="/" className="flex items-center gap-2">
+          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary">
+            <Calculator className="h-5 w-5 text-primary-foreground" />
+          </div>
+          <span className="text-xl font-semibold" data-testid="text-app-name">
+            AccountPro
+          </span>
+        </Link>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Menu
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {menuItems.map((item) => {
+                const isActive = location === item.url;
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      className={isActive ? "bg-sidebar-accent" : ""}
+                    >
+                      <Link href={item.url} data-testid={`link-${item.title.toLowerCase()}`}>
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {currentPlan && (
+          <SidebarGroup className="mt-auto">
+            <SidebarGroupLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Plan Usage
+            </SidebarGroupLabel>
+            <SidebarGroupContent className="px-2">
+              <div className="rounded-md border p-3 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">{currentPlan.name}</span>
+                  <Badge variant="secondary" className="text-xs" data-testid="badge-plan">
+                    Current
+                  </Badge>
+                </div>
+                {limitInvoices !== -1 ? (
+                  <>
+                    <Progress
+                      value={usagePercent}
+                      className={`h-2 ${isAtLimit ? "[&>div]:bg-destructive" : isNearLimit ? "[&>div]:bg-chart-4" : ""}`}
+                      data-testid="progress-usage"
+                    />
+                    <p
+                      className={`text-xs ${isAtLimit ? "text-destructive" : isNearLimit ? "text-chart-4" : "text-muted-foreground"}`}
+                      data-testid="text-usage"
+                    >
+                      {usedInvoices} of {limitInvoices} invoices this month
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xs text-muted-foreground" data-testid="text-usage">
+                    Unlimited invoices
+                  </p>
+                )}
+              </div>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+      </SidebarContent>
+      <SidebarFooter className="p-4 border-t">
+        <div className="flex items-center gap-3">
+          <Avatar className="h-9 w-9">
+            {user?.profileImageUrl && (
+              <AvatarImage
+                src={user.profileImageUrl}
+                alt="Profile"
+                className="object-cover"
+              />
+            )}
+            <AvatarFallback className="text-sm font-medium">
+              {getInitials()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium truncate" data-testid="text-username">
+              {user?.firstName && user?.lastName
+                ? `${user.firstName} ${user.lastName}`
+                : user?.email || "User"}
+            </p>
+            <p className="text-xs text-muted-foreground truncate" data-testid="text-user-email">
+              {user?.email || ""}
+            </p>
+          </div>
+          <a href="/api/logout" data-testid="link-logout">
+            <SidebarMenuButton size="icon" className="h-8 w-8" aria-label="Log out">
+              <LogOut className="h-4 w-4" />
+            </SidebarMenuButton>
+          </a>
+        </div>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
