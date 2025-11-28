@@ -23,7 +23,16 @@ import {
   Building2,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { format } from "date-fns";
+import { format, subMonths, startOfMonth } from "date-fns";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 import type { DashboardStats, InvoiceWithBuyer, Buyer, Plan } from "@shared/schema";
 
 function MetricCard({
@@ -98,11 +107,106 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+function MonthlySalesChart({ invoices }: { invoices?: InvoiceWithBuyer[] }) {
+  const chartData = Array.from({ length: 6 }, (_, i) => {
+    const monthStart = startOfMonth(subMonths(new Date(), 5 - i));
+    const monthLabel = format(monthStart, "MMM");
+    
+    const monthInvoices = invoices?.filter((inv) => {
+      if (!inv.issueDate) return false;
+      const invoiceDate = new Date(inv.issueDate);
+      return (
+        invoiceDate.getMonth() === monthStart.getMonth() &&
+        invoiceDate.getFullYear() === monthStart.getFullYear()
+      );
+    }) || [];
+    
+    const sales = monthInvoices.reduce((sum, inv) => {
+      return sum + parseFloat(inv.total || "0");
+    }, 0);
+    
+    const paid = monthInvoices
+      .filter((inv) => inv.status === "paid")
+      .reduce((sum, inv) => sum + parseFloat(inv.total || "0"), 0);
+    
+    return {
+      month: monthLabel,
+      sales: sales,
+      paid: paid,
+    };
+  });
+
+  return (
+    <Card data-testid="card-monthly-sales-chart">
+      <CardHeader className="pb-4">
+        <CardTitle className="text-lg font-medium flex items-center gap-2">
+          <TrendingUp className="h-5 w-5" />
+          Monthly Sales (Last 6 Months)
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="h-[250px]" data-testid="chart-container">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+              <XAxis
+                dataKey="month"
+                tick={{ fontSize: 12 }}
+                className="text-muted-foreground"
+              />
+              <YAxis
+                tick={{ fontSize: 12 }}
+                className="text-muted-foreground"
+                tickFormatter={(value) => `$${value.toLocaleString()}`}
+              />
+              <Tooltip
+                formatter={(value: number) => [`$${value.toLocaleString()}`, '']}
+                labelStyle={{ color: 'hsl(var(--foreground))' }}
+                contentStyle={{
+                  backgroundColor: 'hsl(var(--background))',
+                  border: '1px solid hsl(var(--border))',
+                  borderRadius: '6px',
+                }}
+              />
+              <Bar
+                dataKey="sales"
+                name="Total Sales"
+                fill="hsl(var(--chart-1))"
+                radius={[4, 4, 0, 0]}
+              />
+              <Bar
+                dataKey="paid"
+                name="Paid"
+                fill="hsl(var(--chart-2))"
+                radius={[4, 4, 0, 0]}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="flex items-center justify-center gap-6 mt-4 text-sm">
+          <div className="flex items-center gap-2">
+            <div className="h-3 w-3 rounded bg-[hsl(var(--chart-1))]" />
+            <span className="text-muted-foreground">Total Sales</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="h-3 w-3 rounded bg-[hsl(var(--chart-2))]" />
+            <span className="text-muted-foreground">Paid</span>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function OfficeDashboard() {
   const { user, office } = useAuth();
 
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/office-stats"],
+  });
+
+  const { data: allInvoices } = useQuery<InvoiceWithBuyer[]>({
+    queryKey: ["/api/invoices"],
   });
 
   const { data: recentInvoices, isLoading: invoicesLoading } = useQuery<InvoiceWithBuyer[]>({
@@ -243,6 +347,8 @@ export default function OfficeDashboard() {
           testId="card-metric-plan"
         />
       </div>
+
+      <MonthlySalesChart invoices={allInvoices} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

@@ -1,3 +1,4 @@
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Form,
   FormControl,
@@ -15,14 +17,13 @@ import {
   FormMessage,
   FormDescription,
 } from "@/components/ui/form";
-import { Settings, Building2, Mail, FileText, Palette, BarChart3, Bell } from "lucide-react";
+import { Settings, Building2, Mail, FileText, Palette, BarChart3, Bell, Upload, ImageIcon, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { useEffect } from "react";
 import type { OfficeSettings, SystemSettings, Office } from "@shared/schema";
 
 const officeSettingsSchema = z.object({
@@ -50,6 +51,142 @@ const systemSettingsSchema = z.object({
 
 type OfficeSettingsFormValues = z.infer<typeof officeSettingsSchema>;
 type SystemSettingsFormValues = z.infer<typeof systemSettingsSchema>;
+
+function LogoUploadSection() {
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const { data: settingsData } = useQuery<{ settings?: OfficeSettings; office?: Office }>({
+    queryKey: ["/api/settings/office"],
+  });
+
+  useEffect(() => {
+    if (settingsData?.settings?.logoUrl) {
+      setLogoPreview(settingsData.settings.logoUrl);
+    }
+  }, [settingsData]);
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select an image file (PNG, JPG, etc.)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Please select an image under 2MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setLogoPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    toast({
+      title: "Logo preview updated",
+      description: "Save settings to apply the new logo.",
+    });
+  };
+
+  const handleRemoveLogo = () => {
+    setLogoPreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    toast({
+      title: "Logo removed",
+      description: "Save settings to apply this change.",
+    });
+  };
+
+  return (
+    <Card data-testid="card-logo-upload">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <ImageIcon className="h-5 w-5" />
+          Logo
+        </CardTitle>
+        <CardDescription>
+          Upload your office logo for invoices and branding
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="flex items-center gap-6">
+          <div className="shrink-0" data-testid="logo-preview-container">
+            {logoPreview ? (
+              <div className="relative h-24 w-24 rounded-md border overflow-hidden">
+                <img
+                  src={logoPreview}
+                  alt="Logo preview"
+                  className="h-full w-full object-contain"
+                  data-testid="img-logo-preview"
+                />
+              </div>
+            ) : (
+              <div className="h-24 w-24 rounded-md border border-dashed flex items-center justify-center bg-muted/10" data-testid="logo-placeholder">
+                <ImageIcon className="h-8 w-8 text-muted-foreground" />
+              </div>
+            )}
+          </div>
+          <div className="flex-1 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Recommended size: 200x200 pixels. Max file size: 2MB.
+              Supported formats: PNG, JPG, SVG.
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                data-testid="button-upload-logo"
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                {logoPreview ? "Change Logo" : "Upload Logo"}
+              </Button>
+              {logoPreview && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleRemoveLogo}
+                  className="text-destructive"
+                  data-testid="button-remove-logo"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Remove
+                </Button>
+              )}
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileSelect}
+              data-testid="input-logo-file"
+            />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 function OfficeSettingsForm() {
   const { toast } = useToast();
@@ -213,6 +350,8 @@ function OfficeSettingsForm() {
             />
           </CardContent>
         </Card>
+
+        <LogoUploadSection />
 
         <Card>
           <CardHeader>
