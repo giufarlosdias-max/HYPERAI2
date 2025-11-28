@@ -257,6 +257,9 @@ export const systemSettings = pgTable("system_settings", {
   emailNotificationsEnabled: boolean("email_notifications_enabled").default(true),
   reminderDaysBefore: integer("reminder_days_before").default(1),
   overdueGraceDays: integer("overdue_grace_days").default(1),
+  webhookInvoiceCreatedEnabled: boolean("webhook_invoice_created_enabled").default(false),
+  webhookInvoiceStatusEnabled: boolean("webhook_invoice_status_enabled").default(false),
+  webhookInvoiceOverdueEnabled: boolean("webhook_invoice_overdue_enabled").default(false),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
@@ -266,6 +269,26 @@ export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omi
 });
 export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;
 export type SystemSettings = typeof systemSettings.$inferSelect;
+
+// Webhook Logs table - Stores all webhook events
+export const webhookLogs = pgTable("webhook_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventType: varchar("event_type").notNull(),
+  invoiceId: varchar("invoice_id"),
+  payload: jsonb("payload").notNull(),
+  status: varchar("status").notNull().default("pending"),
+  responseStatus: integer("response_status"),
+  responseBody: text("response_body"),
+  error: text("error"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertWebhookLogSchema = createInsertSchema(webhookLogs).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertWebhookLog = z.infer<typeof insertWebhookLogSchema>;
+export type WebhookLog = typeof webhookLogs.$inferSelect;
 
 // Legacy support: Keep clients table for backward compatibility
 // This will be deprecated in favor of buyers
