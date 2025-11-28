@@ -96,11 +96,14 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
    - Top clients by revenue table
    - Generate/export reports
 10. **Invoice Templates**: Customizable via Settings (logo, brand color, footer text, payment terms)
-11. **Email Notifications**: 
-    - Send payment reminders to clients
-    - Overdue invoice notices
-    - Plan limit warnings
-    - (Stub implementation - connect SendGrid/Resend for production)
+11. **Notificações WhatsApp (Z-API)**: 
+    - Integração completa com Z-API para envio de mensagens WhatsApp
+    - Notificação de fatura criada para o comprador
+    - Lembretes de vencimento automáticos
+    - Avisos de faturas em atraso
+    - Confirmação de pagamento recebido
+    - Alertas de limite do plano para admins
+    - Botão de teste de conexão nas configurações
 12. **Settings**: Office branding (logo upload), email notifications, GA4 integration
 13. **Plan Limits**: Starter (50/mo), Professional (200/mo), Enterprise (unlimited)
 14. **Usage Tracking**: Monthly invoice count enforcement
@@ -125,7 +128,7 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 
 ### Services (server/)
 - `pdfService.ts` - Invoice PDF generation with pdfkit
-- `emailService.ts` - Email notification service (stub)
+- `whatsappService.ts` - Notificações WhatsApp via Z-API
 
 ## API Endpoints
 
@@ -147,9 +150,10 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 ### Analytics
 - `GET /api/analytics` - Get analytics data (revenue trends, buyer activity, status breakdown)
 
-### Notifications
-- `GET /api/notifications/status` - Get email service status
-- `POST /api/notifications/send-reminder` - Send payment reminder for invoice
+### Notificações WhatsApp
+- `GET /api/notifications/status` - Status do serviço WhatsApp (Z-API)
+- `POST /api/notifications/send-reminder` - Enviar lembrete de pagamento via WhatsApp
+- `POST /api/notifications/test-whatsapp` - Testar conexão WhatsApp (Super Admin)
 
 ### Webhooks
 - `POST /webhook/invoice-created` - Receive invoice created events (payload: eventType, invoiceId, buyerName, buyerPhone, total, dueDate, status)
@@ -169,6 +173,8 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 - `SESSION_SECRET` - Session encryption key
 - `REPL_ID` - Replit app identifier (auto-set)
 - `ISSUER_URL` - OIDC issuer (defaults to Replit)
+- `ZAPI_INSTANCE_ID` - ID da instância Z-API para WhatsApp
+- `ZAPI_TOKEN` - Token de autenticação Z-API
 
 ## Preferências do Usuário
 - Design profissional e limpo seguindo convenções de software contábil
@@ -196,9 +202,7 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 
 ## Melhorias Futuras (Pendentes)
 - **Integração Stripe**: Processamento de pagamentos e gestão de assinaturas
-- **Serviço de E-mail em Produção**: Conectar integração SendGrid ou Resend
 - **Lembretes Automáticos**: Job agendado para lembretes automáticos baseados em vencimentos
-- **Integração WhatsApp/Z-API**: Notificações e comunicação via WhatsApp
 - **Assistente IA**: Assistente inteligente para suporte ao usuário
 - **Portal do Cliente**: Portal de autoatendimento para clientes
 - **Financeiro Simples**: Módulo de gestão financeira básica
@@ -226,6 +230,11 @@ VALUES (
 ```
 
 ## Mudanças Recentes
+- **Notificações WhatsApp via Z-API implementadas**: Substituiu completamente as notificações por email
+- **whatsappService.ts criado**: Integração completa com Z-API para envio de mensagens
+- **Campos adminPhone e whatsappNotificationsEnabled** adicionados ao schema system_settings
+- **Página de configurações atualizada**: Gerenciamento de notificações WhatsApp e telefone do admin
+- **Botão "Testar WhatsApp"** para validar conexão com Z-API
 - **Sistema de autenticação dual implementado**: Login local (email/senha) + Replit Auth (OIDC)
 - **Página de login criada** (`/login`) com formulário de credenciais
 - **Super Admin criado**: Giufarlos Dias (giufarlosdias@hotmail.com)
@@ -235,7 +244,6 @@ VALUES (
 - Geração de PDF de faturas com pdfkit (templates personalizáveis)
 - Página de Relatórios e Análises com Recharts
 - Endpoint de analytics com tendências de receita, atividade de compradores, breakdown de status
-- Infraestrutura de serviço de notificação por e-mail
 - Botão "Enviar Lembrete" para faturas pendentes/atrasadas
 - Upload de logo e armazenamento nas configurações do escritório
 - Campo logoUrl adicionado ao schema office_settings

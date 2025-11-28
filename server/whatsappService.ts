@@ -1,8 +1,20 @@
 import type { Invoice, Buyer, Office, OfficeSettings, User, Plan } from "@shared/schema";
 
-const ZAPI_INSTANCE_ID = process.env.ZAPI_INSTANCE_ID || "3EADC6F618F02167A1C03AD30AC9AAD1";
-const ZAPI_TOKEN = process.env.ZAPI_TOKEN || "25A549CA3574BD3A3C738223";
-const ZAPI_ENDPOINT = `https://api.z-api.io/instances/${ZAPI_INSTANCE_ID}/token/${ZAPI_TOKEN}/send-text`;
+function getZApiConfig(): { instanceId: string; token: string; endpoint: string } | null {
+  const instanceId = process.env.ZAPI_INSTANCE_ID;
+  const token = process.env.ZAPI_TOKEN;
+  
+  if (!instanceId || !token) {
+    console.warn("⚠️ [WhatsApp] Z-API credentials not configured. Set ZAPI_INSTANCE_ID and ZAPI_TOKEN environment variables.");
+    return null;
+  }
+  
+  return {
+    instanceId,
+    token,
+    endpoint: `https://api.z-api.io/instances/${instanceId}/token/${token}/send-text`
+  };
+}
 
 interface WhatsAppResponse {
   success: boolean;
@@ -37,11 +49,20 @@ function formatDate(date: Date | string | null | undefined): string {
 
 export async function sendWhatsAppMessage(phone: string, message: string): Promise<WhatsAppResponse> {
   try {
+    const config = getZApiConfig();
+    
+    if (!config) {
+      return {
+        success: false,
+        error: 'Z-API não configurado. Configure ZAPI_INSTANCE_ID e ZAPI_TOKEN nas variáveis de ambiente.',
+      };
+    }
+    
     const formattedPhone = formatPhoneNumber(phone);
     
     console.log(`📱 [WhatsApp] Enviando mensagem para ${formattedPhone}...`);
     
-    const response = await fetch(ZAPI_ENDPOINT, {
+    const response = await fetch(config.endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -287,6 +308,16 @@ export function getWhatsAppServiceStatus(): {
   provider: string;
   message: string;
 } {
+  const config = getZApiConfig();
+  
+  if (!config) {
+    return {
+      configured: false,
+      provider: "Z-API",
+      message: "Serviço de WhatsApp não configurado. Configure ZAPI_INSTANCE_ID e ZAPI_TOKEN nas variáveis de ambiente."
+    };
+  }
+  
   return {
     configured: true,
     provider: "Z-API",
