@@ -25,13 +25,13 @@ export default function Plans() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      toast({ title: "Plan updated successfully" });
+      toast({ title: "Plano atualizado com sucesso" });
     },
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: "Não autorizado",
+          description: "Você foi desconectado. Entrando novamente...",
           variant: "destructive",
         });
         setTimeout(() => {
@@ -40,7 +40,7 @@ export default function Plans() {
         return;
       }
       toast({
-        title: "Error changing plan",
+        title: "Erro ao alterar plano",
         description: error.message,
         variant: "destructive",
       });
@@ -60,10 +60,10 @@ export default function Plans() {
       {/* Header */}
       <div className="text-center space-y-2">
         <h1 className="text-3xl font-semibold" data-testid="text-plans-title">
-          Plans & Pricing
+          Planos e Preços
         </h1>
         <p className="text-muted-foreground">
-          Choose the plan that fits your practice
+          Escolha o plano ideal para seu negócio
         </p>
       </div>
 
@@ -73,27 +73,27 @@ export default function Plans() {
           <CardHeader className="pb-4">
             <CardTitle className="text-lg font-medium flex items-center gap-2">
               <CreditCard className="h-5 w-5" />
-              Current Usage
+              Uso Atual
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="font-medium">{currentPlan.name} Plan</p>
+                <p className="font-medium">Plano {currentPlan.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {limitInvoices === -1
-                    ? "Unlimited invoices per month"
-                    : `${limitInvoices} invoices per month`}
+                    ? "Faturas ilimitadas por mês"
+                    : `${limitInvoices} faturas por mês`}
                 </p>
               </div>
               <Badge variant="secondary" data-testid="badge-current-plan">
-                Current Plan
+                Plano Atual
               </Badge>
             </div>
             {limitInvoices !== -1 && (
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span>Invoices used this month</span>
+                  <span>Faturas usadas este mês</span>
                   <span
                     className={`font-mono ${
                       isAtLimit
@@ -119,14 +119,14 @@ export default function Plans() {
                 />
                 {isAtLimit && (
                   <p className="text-sm text-destructive">
-                    You've reached your monthly limit. Upgrade to create more
-                    invoices.
+                    Você atingiu seu limite mensal. Faça upgrade para criar mais
+                    faturas.
                   </p>
                 )}
                 {isNearLimit && !isAtLimit && (
                   <p className="text-sm text-chart-4">
-                    You're approaching your monthly limit. Consider upgrading
-                    your plan.
+                    Você está se aproximando do seu limite mensal. Considere fazer
+                    upgrade do seu plano.
                   </p>
                 )}
               </div>
@@ -171,14 +171,14 @@ export default function Plans() {
                   {plan.isPopular && !isCurrentPlan && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                       <Badge className="px-3" data-testid="badge-popular">
-                        Most Popular
+                        Mais Popular
                       </Badge>
                     </div>
                   )}
                   {isCurrentPlan && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                       <Badge variant="secondary" className="px-3">
-                        Current Plan
+                        Plano Atual
                       </Badge>
                     </div>
                   )}
@@ -193,14 +193,14 @@ export default function Plans() {
                     </div>
                     <div className="flex items-baseline gap-1">
                       <span className="text-4xl font-bold">
-                        ${parseFloat(plan.price).toFixed(0)}
+                        R${parseFloat(plan.price).toFixed(0)}
                       </span>
-                      <span className="text-muted-foreground">/month</span>
+                      <span className="text-muted-foreground">/mês</span>
                     </div>
                     <Badge variant="secondary" className="text-xs">
                       {plan.monthlyLimit === -1
-                        ? "Unlimited invoices"
-                        : `${plan.monthlyLimit} invoices/month`}
+                        ? "Faturas ilimitadas"
+                        : `${plan.monthlyLimit} faturas/mês`}
                     </Badge>
                     <ul className="space-y-3">
                       {plan.features?.map((feature) => (
@@ -228,15 +228,15 @@ export default function Plans() {
                     >
                       {changePlanMutation.isPending &&
                       changePlanMutation.variables === plan.id ? (
-                        "Processing..."
+                        "Processando..."
                       ) : isCurrentPlan ? (
-                        "Current Plan"
+                        "Plano Atual"
                       ) : canDowngrade ? (
-                        "Downgrade"
+                        "Rebaixar"
                       ) : (
                         <>
                           <Zap className="h-4 w-4 mr-2" />
-                          Upgrade
+                          Fazer Upgrade
                         </>
                       )}
                     </Button>
@@ -250,7 +250,7 @@ export default function Plans() {
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-medium">
-            Feature Comparison
+            Comparação de Recursos
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -258,7 +258,7 @@ export default function Plans() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b">
-                  <th className="text-left py-3 px-4 font-medium">Feature</th>
+                  <th className="text-left py-3 px-4 font-medium">Recurso</th>
                   {plans?.map((plan) => (
                     <th
                       key={plan.id}
@@ -273,7 +273,7 @@ export default function Plans() {
               </thead>
               <tbody>
                 <tr className="border-b">
-                  <td className="py-3 px-4">Monthly Invoice Limit</td>
+                  <td className="py-3 px-4">Limite Mensal de Faturas</td>
                   {plans?.map((plan) => (
                     <td
                       key={plan.id}
@@ -281,12 +281,12 @@ export default function Plans() {
                         plan.id === user?.planId ? "bg-primary/5" : ""
                       }`}
                     >
-                      {plan.monthlyLimit === -1 ? "Unlimited" : plan.monthlyLimit}
+                      {plan.monthlyLimit === -1 ? "Ilimitado" : plan.monthlyLimit}
                     </td>
                   ))}
                 </tr>
                 <tr className="border-b">
-                  <td className="py-3 px-4">Unlimited Clients</td>
+                  <td className="py-3 px-4">Clientes Ilimitados</td>
                   {plans?.map((plan) => (
                     <td
                       key={plan.id}
@@ -299,7 +299,7 @@ export default function Plans() {
                   ))}
                 </tr>
                 <tr className="border-b">
-                  <td className="py-3 px-4">Dashboard Analytics</td>
+                  <td className="py-3 px-4">Painel de Análises</td>
                   {plans?.map((plan) => (
                     <td
                       key={plan.id}
@@ -312,7 +312,7 @@ export default function Plans() {
                   ))}
                 </tr>
                 <tr className="border-b">
-                  <td className="py-3 px-4">Priority Support</td>
+                  <td className="py-3 px-4">Suporte Prioritário</td>
                   {plans?.map((plan, index) => (
                     <td
                       key={plan.id}
@@ -329,7 +329,7 @@ export default function Plans() {
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-3 px-4">Custom Invoice Templates</td>
+                  <td className="py-3 px-4">Modelos de Fatura Personalizados</td>
                   {plans?.map((plan, index) => (
                     <td
                       key={plan.id}

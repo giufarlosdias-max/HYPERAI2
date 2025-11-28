@@ -1,17 +1,18 @@
-# AccountPro - Multi-Tenant Accounting SaaS Platform
+# AmbnTech HYPERAI - Plataforma SaaS de Gestão Empresarial Multi-Tenant
 
-## Overview
-AccountPro is a comprehensive multi-tenant SaaS platform for accountants with role-based access control. Architecture supports: Super Admin managing Offices (clients), each Office managing Buyers and invoices. Built with React, TypeScript, Express, and PostgreSQL.
+## Visão Geral
+AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empresarial com controle de acesso baseado em funções. Slogan: "SUA EMPRESA NA PALMA DA MÃO". Arquitetura suporta: Super Admin gerenciando Escritórios (clientes), cada Escritório gerenciando Compradores e faturas. Construído com React, TypeScript, Express e PostgreSQL.
 
-## Current State
-- Full multi-tenant implementation with three role types: Super Admin, Office User, Legacy User
-- Role-based access control with RoleGuard components
-- Replit Auth integration with OIDC role mapping
-- PostgreSQL database for persistent storage
-- Tiered subscription plans with usage limits
-- Invoice PDF generation with customizable templates
-- Advanced reporting & analytics with data visualization
-- Email notification infrastructure (stub implementation)
+## Estado Atual
+- Implementação multi-tenant completa com três tipos de função: Super Admin, Usuário de Escritório, Usuário Legado
+- Controle de acesso baseado em funções com componentes RoleGuard
+- Integração Replit Auth com mapeamento de funções OIDC
+- Banco de dados PostgreSQL para armazenamento persistente
+- Planos de assinatura em níveis com limites de uso
+- Geração de PDF de faturas com templates personalizáveis
+- Relatórios avançados e análises com visualização de dados
+- Infraestrutura de notificação por e-mail (implementação stub)
+- **Interface completamente traduzida para Português Brasileiro**
 
 ## User Roles
 
@@ -159,28 +160,50 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
 - `REPL_ID` - Replit app identifier (auto-set)
 - `ISSUER_URL` - OIDC issuer (defaults to Replit)
 
-## User Preferences
-- Professional, clean design following accounting software conventions
-- Inter font for UI, JetBrains Mono for numbers
-- Blue primary color scheme
-- Dark mode support
+## Preferências do Usuário
+- Design profissional e limpo seguindo convenções de software contábil
+- Fonte Inter para UI, JetBrains Mono para números
+- Esquema de cores com laranja (#FF6600) como cor primária, preto/grafite como secundário
+- Suporte a modo escuro
+- Interface em Português Brasileiro
 
-## Future Enhancements (Pending)
-- **Stripe Integration**: Payment processing and subscription management (user dismissed setup for now)
-- **Production Email Service**: Connect SendGrid or Resend integration for real email delivery
-- **Automated Reminders**: Scheduled job for automatic invoice reminders based on due dates
+## Páginas Traduzidas (PT-BR)
+- Landing page com slogan "SUA EMPRESA NA PALMA DA MÃO"
+- Página 404 (Não Encontrada)
+- Página de Acesso Negado
+- Sidebar de navegação completa
+- Dashboard do Admin (Super Admin)
+- Dashboard do Escritório (Usuário de Escritório)
+- Dashboard Legado
+- Página de Escritórios
+- Página de Compradores
+- Página de Clientes
+- Página de Faturas (3 visualizações)
+- Página de Relatórios e Análises
+- Página de Configurações
+- Página de Planos e Preços
 
-## Recent Changes
-- Added Invoice PDF generation with pdfkit (customizable templates)
-- Implemented Advanced Reporting & Analytics page with Recharts
-- Added analytics endpoint with revenue trends, buyer activity, status breakdown
-- Created email notification service infrastructure
-- Added "Send Reminder" button for pending/overdue invoices
-- Implemented logo upload and storage in office settings
-- Updated office_settings schema with logoUrl field
-- Three-way role branching in invoices page
-- End-to-end tested all three user flows
-- Implemented webhook integration system with three event types
-- Added webhook_logs table for event tracking
-- Added webhook settings UI to admin Settings page
-- Webhooks forward to Make.com for external automation
+## Melhorias Futuras (Pendentes)
+- **Integração Stripe**: Processamento de pagamentos e gestão de assinaturas
+- **Serviço de E-mail em Produção**: Conectar integração SendGrid ou Resend
+- **Lembretes Automáticos**: Job agendado para lembretes automáticos baseados em vencimentos
+- **Integração WhatsApp/Z-API**: Notificações e comunicação via WhatsApp
+- **Assistente IA**: Assistente inteligente para suporte ao usuário
+- **Portal do Cliente**: Portal de autoatendimento para clientes
+- **Financeiro Simples**: Módulo de gestão financeira básica
+
+## Mudanças Recentes
+- Tradução completa da interface para Português Brasileiro
+- Rebranding para AmbnTech HYPERAI com nova identidade visual
+- Geração de PDF de faturas com pdfkit (templates personalizáveis)
+- Página de Relatórios e Análises com Recharts
+- Endpoint de analytics com tendências de receita, atividade de compradores, breakdown de status
+- Infraestrutura de serviço de notificação por e-mail
+- Botão "Enviar Lembrete" para faturas pendentes/atrasadas
+- Upload de logo e armazenamento nas configurações do escritório
+- Campo logoUrl adicionado ao schema office_settings
+- Ramificação de três vias na página de faturas
+- Sistema de integração webhook com três tipos de eventos
+- Tabela webhook_logs para rastreamento de eventos
+- UI de configurações de webhook na página de Settings do admin
+- Webhooks encaminham para Make.com para automação externa

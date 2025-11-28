@@ -83,9 +83,9 @@ interface Analytics {
 }
 
 const reportFormSchema = z.object({
-  type: z.string().min(1, "Report type is required"),
-  period: z.string().min(1, "Period is required"),
-  title: z.string().min(1, "Title is required"),
+  type: z.string().min(1, "Tipo de relatório é obrigatório"),
+  period: z.string().min(1, "Período é obrigatório"),
+  title: z.string().min(1, "Título é obrigatório"),
 });
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
@@ -96,19 +96,24 @@ function StatusBadge({ status }: { status: string }) {
     generating: "secondary",
     failed: "destructive",
   };
+  const labels: Record<string, string> = {
+    generated: "Gerado",
+    generating: "Gerando",
+    failed: "Falhou",
+  };
   return (
     <Badge variant={variants[status] || "secondary"} className="capitalize">
-      {status}
+      {labels[status] || status}
     </Badge>
   );
 }
 
 function ReportTypeBadge({ type }: { type: string }) {
   const labels: Record<string, string> = {
-    sales: "Sales Report",
-    receivables: "Receivables",
-    overdue: "Overdue",
-    monthly: "Monthly Summary",
+    sales: "Relatório de Vendas",
+    receivables: "Contas a Receber",
+    overdue: "Vencidos",
+    monthly: "Resumo Mensal",
   };
   return (
     <Badge variant="outline" className="capitalize">
@@ -152,9 +157,9 @@ function RevenueTrendChart({ data }: { data: Analytics['revenueByMonth'] }) {
       <CardHeader className="pb-2">
         <CardTitle className="text-lg font-medium flex items-center gap-2">
           <TrendingUp className="h-5 w-5" />
-          Revenue Trend (12 Months)
+          Tendência de Receita (12 Meses)
         </CardTitle>
-        <CardDescription>Total revenue and collection trends over time</CardDescription>
+        <CardDescription>Receita total e tendências de cobrança ao longo do tempo</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="h-[300px]" data-testid="chart-revenue-trend">
@@ -162,10 +167,10 @@ function RevenueTrendChart({ data }: { data: Analytics['revenueByMonth'] }) {
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis dataKey="monthLabel" tick={{ fontSize: 12 }} className="text-muted-foreground" />
-              <YAxis tick={{ fontSize: 12 }} className="text-muted-foreground" tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
+              <YAxis tick={{ fontSize: 12 }} className="text-muted-foreground" tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`} />
               <Tooltip
-                formatter={(value: number) => [`$${value.toLocaleString()}`, '']}
-                labelFormatter={(label) => `Month: ${label}`}
+                formatter={(value: number) => [`R$${value.toLocaleString('pt-BR')}`, '']}
+                labelFormatter={(label) => `Mês: ${label}`}
                 contentStyle={{
                   backgroundColor: 'hsl(var(--card))',
                   border: '1px solid hsl(var(--border))',
@@ -173,7 +178,7 @@ function RevenueTrendChart({ data }: { data: Analytics['revenueByMonth'] }) {
                 }}
               />
               <Line type="monotone" dataKey="total" stroke="hsl(var(--chart-1))" strokeWidth={2} name="Total" />
-              <Line type="monotone" dataKey="paid" stroke="hsl(var(--chart-2))" strokeWidth={2} name="Paid" />
+              <Line type="monotone" dataKey="paid" stroke="hsl(var(--chart-2))" strokeWidth={2} name="Pago" />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -184,10 +189,10 @@ function RevenueTrendChart({ data }: { data: Analytics['revenueByMonth'] }) {
 
 function InvoiceStatusChart({ data }: { data: Analytics['statusBreakdown'] }) {
   const chartData = [
-    { name: 'Open', value: data.open, color: 'hsl(var(--chart-3))' },
-    { name: 'Pending', value: data.pending, color: 'hsl(var(--chart-4))' },
-    { name: 'Paid', value: data.paid, color: 'hsl(var(--chart-2))' },
-    { name: 'Overdue', value: data.overdue, color: 'hsl(var(--chart-5))' },
+    { name: 'Aberto', value: data.open, color: 'hsl(var(--chart-3))' },
+    { name: 'Pendente', value: data.pending, color: 'hsl(var(--chart-4))' },
+    { name: 'Pago', value: data.paid, color: 'hsl(var(--chart-2))' },
+    { name: 'Atrasado', value: data.overdue, color: 'hsl(var(--chart-5))' },
   ].filter(item => item.value > 0);
 
   return (
@@ -195,9 +200,9 @@ function InvoiceStatusChart({ data }: { data: Analytics['statusBreakdown'] }) {
       <CardHeader className="pb-2">
         <CardTitle className="text-lg font-medium flex items-center gap-2">
           <PieChart className="h-5 w-5" />
-          Invoice Status
+          Status das Faturas
         </CardTitle>
-        <CardDescription>Distribution by invoice status</CardDescription>
+        <CardDescription>Distribuição por status de fatura</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="h-[250px]" data-testid="chart-status-breakdown">
@@ -233,26 +238,26 @@ function TopBuyersTable({ data }: { data: Analytics['buyerActivity'] }) {
       <CardHeader className="pb-2">
         <CardTitle className="text-lg font-medium flex items-center gap-2">
           <Users className="h-5 w-5" />
-          Top Clients by Revenue
+          Principais Clientes por Receita
         </CardTitle>
-        <CardDescription>Your highest-value clients</CardDescription>
+        <CardDescription>Seus clientes de maior valor</CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-xs">Client</TableHead>
-              <TableHead className="text-xs text-right">Invoices</TableHead>
+              <TableHead className="text-xs">Cliente</TableHead>
+              <TableHead className="text-xs text-right">Faturas</TableHead>
               <TableHead className="text-xs text-right">Total</TableHead>
-              <TableHead className="text-xs text-right">Paid</TableHead>
-              <TableHead className="text-xs text-right">Pending</TableHead>
+              <TableHead className="text-xs text-right">Pago</TableHead>
+              <TableHead className="text-xs text-right">Pendente</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {data.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                  No client activity yet
+                  Nenhuma atividade de cliente ainda
                 </TableCell>
               </TableRow>
             ) : (
@@ -261,13 +266,13 @@ function TopBuyersTable({ data }: { data: Analytics['buyerActivity'] }) {
                   <TableCell className="font-medium">{buyer.name}</TableCell>
                   <TableCell className="text-right font-mono">{buyer.invoiceCount}</TableCell>
                   <TableCell className="text-right font-mono">
-                    ${buyer.totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    R${buyer.totalRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell className="text-right font-mono text-chart-2">
-                    ${buyer.paidAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    R${buyer.paidAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell className="text-right font-mono text-chart-4">
-                    ${buyer.pendingAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    R${buyer.pendingAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </TableCell>
                 </TableRow>
               ))
@@ -290,9 +295,9 @@ function MonthlyRevenueChart({ data }: { data: Analytics['revenueByMonth'] }) {
       <CardHeader className="pb-2">
         <CardTitle className="text-lg font-medium flex items-center gap-2">
           <BarChart3 className="h-5 w-5" />
-          Monthly Revenue Breakdown
+          Receita Mensal Detalhada
         </CardTitle>
-        <CardDescription>Paid vs pending revenue by month</CardDescription>
+        <CardDescription>Receita paga vs pendente por mês</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="h-[250px]" data-testid="chart-monthly-revenue">
@@ -300,17 +305,17 @@ function MonthlyRevenueChart({ data }: { data: Analytics['revenueByMonth'] }) {
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
               <XAxis dataKey="monthLabel" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
+              <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`} />
               <Tooltip
-                formatter={(value: number) => [`$${value.toLocaleString()}`, '']}
+                formatter={(value: number) => [`R$${value.toLocaleString('pt-BR')}`, '']}
                 contentStyle={{
                   backgroundColor: 'hsl(var(--card))',
                   border: '1px solid hsl(var(--border))',
                   borderRadius: '8px',
                 }}
               />
-              <Bar dataKey="paid" stackId="a" fill="hsl(var(--chart-2))" name="Paid" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="pending" stackId="a" fill="hsl(var(--chart-4))" name="Pending" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="paid" stackId="a" fill="hsl(var(--chart-2))" name="Pago" radius={[0, 0, 0, 0]} />
+              <Bar dataKey="pending" stackId="a" fill="hsl(var(--chart-4))" name="Pendente" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -348,12 +353,12 @@ export default function Reports() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
-      toast({ title: "Report generated successfully" });
+      toast({ title: "Relatório gerado com sucesso" });
       setIsDialogOpen(false);
       form.reset();
     },
     onError: () => {
-      toast({ title: "Failed to generate report", variant: "destructive" });
+      toast({ title: "Falha ao gerar relatório", variant: "destructive" });
     },
   });
 
@@ -363,10 +368,10 @@ export default function Reports() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reports"] });
-      toast({ title: "Report deleted successfully" });
+      toast({ title: "Relatório excluído com sucesso" });
     },
     onError: () => {
-      toast({ title: "Failed to delete report", variant: "destructive" });
+      toast({ title: "Falha ao excluir relatório", variant: "destructive" });
     },
   });
 
@@ -376,10 +381,10 @@ export default function Reports() {
 
   const handleTypeChange = (type: string) => {
     const typeLabels: Record<string, string> = {
-      sales: "Sales Report",
-      receivables: "Receivables Report",
-      overdue: "Overdue Report",
-      monthly: "Monthly Summary",
+      sales: "Relatório de Vendas",
+      receivables: "Relatório de Contas a Receber",
+      overdue: "Relatório de Vencidos",
+      monthly: "Resumo Mensal",
     };
     form.setValue("type", type);
     form.setValue("title", `${typeLabels[type] || type} - ${format(new Date(), "MMMM yyyy")}`);
@@ -390,22 +395,22 @@ export default function Reports() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold" data-testid="text-reports-title">
-            Reports & Analytics
+            Relatórios e Análises
           </h1>
           <p className="text-muted-foreground mt-1">
-            View analytics and generate business reports
+            Visualize análises e gere relatórios empresariais
           </p>
         </div>
         <Button onClick={() => setIsDialogOpen(true)} data-testid="button-generate-report">
           <Plus className="h-4 w-4 mr-2" />
-          Generate Report
+          Gerar Relatório
         </Button>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList>
-          <TabsTrigger value="analytics" data-testid="tab-analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="reports" data-testid="tab-reports">Reports History</TabsTrigger>
+          <TabsTrigger value="analytics" data-testid="tab-analytics">Análises</TabsTrigger>
+          <TabsTrigger value="reports" data-testid="tab-reports">Histórico de Relatórios</TabsTrigger>
         </TabsList>
 
         <TabsContent value="analytics" className="space-y-6">
@@ -419,27 +424,27 @@ export default function Reports() {
             <>
               <div className="grid gap-4 md:grid-cols-4">
                 <SummaryCard
-                  title="Total Revenue"
-                  value={`$${analytics.summary.totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
-                  subtitle={`${analytics.summary.totalInvoices} invoices`}
+                  title="Receita Total"
+                  value={`R$${analytics.summary.totalRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+                  subtitle={`${analytics.summary.totalInvoices} faturas`}
                   icon={DollarSign}
                 />
                 <SummaryCard
-                  title="Collected"
-                  value={`$${analytics.summary.paidRevenue.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
-                  subtitle={`${analytics.summary.collectionRate}% collection rate`}
+                  title="Recebido"
+                  value={`R$${analytics.summary.paidRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+                  subtitle={`${analytics.summary.collectionRate}% taxa de recebimento`}
                   icon={TrendingUp}
                 />
                 <SummaryCard
-                  title="Outstanding"
-                  value={`$${analytics.summary.outstandingRevenue.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
-                  subtitle="Pending collection"
+                  title="Em Aberto"
+                  value={`R$${analytics.summary.outstandingRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
+                  subtitle="Pendente de cobrança"
                   icon={BarChart3}
                 />
                 <SummaryCard
-                  title="Active Clients"
+                  title="Clientes Ativos"
                   value={analytics.summary.totalBuyers.toString()}
-                  subtitle="With invoices"
+                  subtitle="Com faturas"
                   icon={Users}
                 />
               </div>
@@ -458,9 +463,9 @@ export default function Reports() {
             <Card>
               <CardContent className="py-12 text-center">
                 <BarChart3 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-medium mb-2">No analytics data yet</h3>
+                <h3 className="text-lg font-medium mb-2">Nenhum dado de análise ainda</h3>
                 <p className="text-sm text-muted-foreground">
-                  Create some invoices to see your analytics
+                  Crie algumas faturas para ver suas análises
                 </p>
               </CardContent>
             </Card>
@@ -479,13 +484,13 @@ export default function Reports() {
               ) : !reports?.length ? (
                 <div className="text-center py-12">
                   <BarChart3 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-medium mb-2">No reports generated</h3>
+                  <h3 className="text-lg font-medium mb-2">Nenhum relatório gerado</h3>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Generate your first report to track your business metrics
+                    Gere seu primeiro relatório para acompanhar suas métricas de negócio
                   </p>
                   <Button onClick={() => setIsDialogOpen(true)} data-testid="button-generate-first-report">
                     <Plus className="h-4 w-4 mr-2" />
-                    Generate Report
+                    Gerar Relatório
                   </Button>
                 </div>
               ) : (
@@ -493,19 +498,19 @@ export default function Reports() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                        Title
+                        Título
                       </TableHead>
                       <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                        Type
+                        Tipo
                       </TableHead>
                       <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                        Period
+                        Período
                       </TableHead>
                       <TableHead className="text-xs font-semibold uppercase tracking-wide">
                         Status
                       </TableHead>
                       <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                        Generated
+                        Gerado em
                       </TableHead>
                       <TableHead className="w-20"></TableHead>
                     </TableRow>
@@ -572,7 +577,7 @@ export default function Reports() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Generate Report</DialogTitle>
+            <DialogTitle>Gerar Relatório</DialogTitle>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -581,18 +586,18 @@ export default function Reports() {
                 name="type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Report Type</FormLabel>
+                    <FormLabel>Tipo de Relatório</FormLabel>
                     <Select onValueChange={handleTypeChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-report-type">
-                          <SelectValue placeholder="Select report type" />
+                          <SelectValue placeholder="Selecione o tipo de relatório" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="sales">Sales Report</SelectItem>
-                        <SelectItem value="receivables">Receivables Report</SelectItem>
-                        <SelectItem value="overdue">Overdue Report</SelectItem>
-                        <SelectItem value="monthly">Monthly Summary</SelectItem>
+                        <SelectItem value="sales">Relatório de Vendas</SelectItem>
+                        <SelectItem value="receivables">Relatório de Contas a Receber</SelectItem>
+                        <SelectItem value="overdue">Relatório de Vencidos</SelectItem>
+                        <SelectItem value="monthly">Resumo Mensal</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -604,7 +609,7 @@ export default function Reports() {
                 name="period"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Period</FormLabel>
+                    <FormLabel>Período</FormLabel>
                     <FormControl>
                       <Input type="month" {...field} data-testid="input-report-period" />
                     </FormControl>
@@ -617,9 +622,9 @@ export default function Reports() {
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Title</FormLabel>
+                    <FormLabel>Título</FormLabel>
                     <FormControl>
-                      <Input placeholder="Report title" {...field} data-testid="input-report-title" />
+                      <Input placeholder="Título do relatório" {...field} data-testid="input-report-title" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -632,14 +637,14 @@ export default function Reports() {
                   onClick={() => setIsDialogOpen(false)}
                   data-testid="button-cancel"
                 >
-                  Cancel
+                  Cancelar
                 </Button>
                 <Button
                   type="submit"
                   disabled={createMutation.isPending}
                   data-testid="button-submit-report"
                 >
-                  {createMutation.isPending ? "Generating..." : "Generate"}
+                  {createMutation.isPending ? "Gerando..." : "Gerar"}
                 </Button>
               </div>
             </form>

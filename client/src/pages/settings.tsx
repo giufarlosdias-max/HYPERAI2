@@ -27,11 +27,11 @@ import { useAuth } from "@/hooks/useAuth";
 import type { OfficeSettings, SystemSettings, Office } from "@shared/schema";
 
 const officeSettingsSchema = z.object({
-  name: z.string().min(1, "Office name is required"),
-  email: z.string().email("Valid email is required"),
+  name: z.string().min(1, "Nome do escritório é obrigatório"),
+  email: z.string().email("E-mail válido é obrigatório"),
   phone: z.string().optional(),
   address: z.string().optional(),
-  contactEmail: z.string().email("Valid email").optional().or(z.literal("")),
+  contactEmail: z.string().email("E-mail válido").optional().or(z.literal("")),
   contactPhone: z.string().optional(),
   businessAddress: z.string().optional(),
   taxId: z.string().optional(),
@@ -69,8 +69,8 @@ function LogoUploadSection({ logoUrl, onLogoChange }: {
 
     if (!file.type.startsWith("image/")) {
       toast({
-        title: "Invalid file type",
-        description: "Please select an image file (PNG, JPG, etc.)",
+        title: "Tipo de arquivo inválido",
+        description: "Por favor, selecione um arquivo de imagem (PNG, JPG, etc.)",
         variant: "destructive",
       });
       return;
@@ -78,8 +78,8 @@ function LogoUploadSection({ logoUrl, onLogoChange }: {
 
     if (file.size > 2 * 1024 * 1024) {
       toast({
-        title: "File too large",
-        description: "Please select an image under 2MB",
+        title: "Arquivo muito grande",
+        description: "Por favor, selecione uma imagem menor que 2MB",
         variant: "destructive",
       });
       return;
@@ -93,8 +93,8 @@ function LogoUploadSection({ logoUrl, onLogoChange }: {
     reader.readAsDataURL(file);
 
     toast({
-      title: "Logo preview updated",
-      description: "Save settings to apply the new logo.",
+      title: "Preview do logo atualizado",
+      description: "Salve as configurações para aplicar o novo logo.",
     });
   };
 
@@ -104,8 +104,8 @@ function LogoUploadSection({ logoUrl, onLogoChange }: {
       fileInputRef.current.value = "";
     }
     toast({
-      title: "Logo removed",
-      description: "Save settings to apply this change.",
+      title: "Logo removido",
+      description: "Salve as configurações para aplicar esta alteração.",
     });
   };
 
@@ -117,7 +117,7 @@ function LogoUploadSection({ logoUrl, onLogoChange }: {
           Logo
         </CardTitle>
         <CardDescription>
-          Upload your office logo for invoices and branding
+          Envie o logo do seu escritório para faturas e identidade visual
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -127,7 +127,7 @@ function LogoUploadSection({ logoUrl, onLogoChange }: {
               <div className="relative h-24 w-24 rounded-md border overflow-hidden">
                 <img
                   src={logoUrl}
-                  alt="Logo preview"
+                  alt="Preview do logo"
                   className="h-full w-full object-contain"
                   data-testid="img-logo-preview"
                 />
@@ -140,8 +140,8 @@ function LogoUploadSection({ logoUrl, onLogoChange }: {
           </div>
           <div className="flex-1 space-y-3">
             <p className="text-sm text-muted-foreground">
-              Recommended size: 200x200 pixels. Max file size: 2MB.
-              Supported formats: PNG, JPG, SVG.
+              Tamanho recomendado: 200x200 pixels. Tamanho máximo: 2MB.
+              Formatos suportados: PNG, JPG, SVG.
             </p>
             <div className="flex items-center gap-2">
               <Button
@@ -152,7 +152,7 @@ function LogoUploadSection({ logoUrl, onLogoChange }: {
                 data-testid="button-upload-logo"
               >
                 <Upload className="h-4 w-4 mr-2" />
-                {logoUrl ? "Change Logo" : "Upload Logo"}
+                {logoUrl ? "Alterar Logo" : "Enviar Logo"}
               </Button>
               {logoUrl && (
                 <Button
@@ -164,7 +164,7 @@ function LogoUploadSection({ logoUrl, onLogoChange }: {
                   data-testid="button-remove-logo"
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Remove
+                  Remover
                 </Button>
               )}
             </div>
@@ -243,10 +243,10 @@ function OfficeSettingsForm() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/settings/office"] });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      toast({ title: "Settings saved successfully" });
+      toast({ title: "Configurações salvas com sucesso" });
     },
     onError: () => {
-      toast({ title: "Failed to save settings", variant: "destructive" });
+      toast({ title: "Falha ao salvar configurações", variant: "destructive" });
     },
   });
 
@@ -271,10 +271,10 @@ function OfficeSettingsForm() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Building2 className="h-5 w-5" />
-              Office Information
+              Informações do Escritório
             </CardTitle>
             <CardDescription>
-              Basic information about your office
+              Informações básicas sobre seu escritório
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -284,9 +284,9 @@ function OfficeSettingsForm() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Office Name</FormLabel>
+                    <FormLabel>Nome do Escritório</FormLabel>
                     <FormControl>
-                      <Input placeholder="Your Office Name" {...field} data-testid="input-office-name" />
+                      <Input placeholder="Nome do Seu Escritório" {...field} data-testid="input-office-name" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -297,9 +297,9 @@ function OfficeSettingsForm() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>E-mail</FormLabel>
                     <FormControl>
-                      <Input placeholder="office@example.com" {...field} data-testid="input-office-email" />
+                      <Input placeholder="escritorio@exemplo.com" {...field} data-testid="input-office-email" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -310,9 +310,9 @@ function OfficeSettingsForm() {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone</FormLabel>
+                    <FormLabel>Telefone</FormLabel>
                     <FormControl>
-                      <Input placeholder="+1 234 567 890" {...field} data-testid="input-office-phone" />
+                      <Input placeholder="(11) 99999-9999" {...field} data-testid="input-office-phone" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -323,9 +323,9 @@ function OfficeSettingsForm() {
                 name="taxId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tax ID</FormLabel>
+                    <FormLabel>CNPJ</FormLabel>
                     <FormControl>
-                      <Input placeholder="XX-XXXXXXX" {...field} data-testid="input-tax-id" />
+                      <Input placeholder="XX.XXX.XXX/0001-XX" {...field} data-testid="input-tax-id" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -337,9 +337,9 @@ function OfficeSettingsForm() {
               name="address"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Address</FormLabel>
+                  <FormLabel>Endereço</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="123 Main St, City, Country" {...field} data-testid="input-address" />
+                    <Textarea placeholder="Rua Principal, 123, Cidade - Estado" {...field} data-testid="input-address" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -357,10 +357,10 @@ function OfficeSettingsForm() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <FileText className="h-5 w-5" />
-              Invoice Settings
+              Configurações de Fatura
             </CardTitle>
             <CardDescription>
-              Customize your invoice appearance
+              Personalize a aparência das suas faturas
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -370,12 +370,12 @@ function OfficeSettingsForm() {
                 name="invoicePrefix"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Invoice Prefix</FormLabel>
+                    <FormLabel>Prefixo da Fatura</FormLabel>
                     <FormControl>
-                      <Input placeholder="INV" {...field} data-testid="input-invoice-prefix" />
+                      <Input placeholder="FAT" {...field} data-testid="input-invoice-prefix" />
                     </FormControl>
                     <FormDescription>
-                      Prefix for invoice numbers (e.g., INV-001)
+                      Prefixo para números de fatura (ex: FAT-001)
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -386,7 +386,7 @@ function OfficeSettingsForm() {
                 name="primaryColor"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Brand Color</FormLabel>
+                    <FormLabel>Cor da Marca</FormLabel>
                     <FormControl>
                       <div className="flex gap-2">
                         <Input
@@ -413,10 +413,10 @@ function OfficeSettingsForm() {
               name="paymentTerms"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Payment Terms</FormLabel>
+                  <FormLabel>Condições de Pagamento</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Payment is due within 30 days..."
+                      placeholder="Pagamento em até 30 dias..."
                       {...field}
                       data-testid="input-payment-terms"
                     />
@@ -430,10 +430,10 @@ function OfficeSettingsForm() {
               name="footerText"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Invoice Footer</FormLabel>
+                  <FormLabel>Rodapé da Fatura</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Thank you for your business!"
+                      placeholder="Obrigado pela sua preferência!"
                       {...field}
                       data-testid="input-footer-text"
                     />
@@ -452,7 +452,7 @@ function OfficeSettingsForm() {
               Analytics
             </CardTitle>
             <CardDescription>
-              Connect your Google Analytics account
+              Conecte sua conta do Google Analytics
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -461,12 +461,12 @@ function OfficeSettingsForm() {
               name="ga4MeasurementId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>GA4 Measurement ID</FormLabel>
+                  <FormLabel>ID de Medição GA4</FormLabel>
                   <FormControl>
                     <Input placeholder="G-XXXXXXXXXX" {...field} data-testid="input-ga4-id" />
                   </FormControl>
                   <FormDescription>
-                    Your Google Analytics 4 measurement ID for tracking
+                    Seu ID de medição do Google Analytics 4 para rastreamento
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -481,7 +481,7 @@ function OfficeSettingsForm() {
             disabled={updateMutation.isPending}
             data-testid="button-save-settings"
           >
-            {updateMutation.isPending ? "Saving..." : "Save Settings"}
+            {updateMutation.isPending ? "Salvando..." : "Salvar Configurações"}
           </Button>
         </div>
       </form>
@@ -529,10 +529,10 @@ function SystemSettingsForm() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/settings/system"] });
-      toast({ title: "System settings saved successfully" });
+      toast({ title: "Configurações do sistema salvas com sucesso" });
     },
     onError: () => {
-      toast({ title: "Failed to save system settings", variant: "destructive" });
+      toast({ title: "Falha ao salvar configurações do sistema", variant: "destructive" });
     },
   });
 
@@ -557,10 +557,10 @@ function SystemSettingsForm() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Bell className="h-5 w-5" />
-              Notifications
+              Notificações
             </CardTitle>
             <CardDescription>
-              Configure system-wide notification settings
+              Configure as notificações do sistema
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -570,9 +570,9 @@ function SystemSettingsForm() {
               render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                   <div className="space-y-0.5">
-                    <FormLabel className="text-base">Email Notifications</FormLabel>
+                    <FormLabel className="text-base">Notificações por E-mail</FormLabel>
                     <FormDescription>
-                      Enable automated email notifications for invoices
+                      Ativar notificações automáticas por e-mail para faturas
                     </FormDescription>
                   </div>
                   <FormControl>
@@ -591,7 +591,7 @@ function SystemSettingsForm() {
                 name="reminderDaysBefore"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Payment Reminder (days before due)</FormLabel>
+                    <FormLabel>Lembrete de Pagamento (dias antes)</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
@@ -603,7 +603,7 @@ function SystemSettingsForm() {
                       />
                     </FormControl>
                     <FormDescription>
-                      Send reminder this many days before due date
+                      Enviar lembrete com estes dias de antecedência
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -614,7 +614,7 @@ function SystemSettingsForm() {
                 name="overdueGraceDays"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Overdue Grace Period (days)</FormLabel>
+                    <FormLabel>Período de Carência (dias)</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
@@ -626,7 +626,7 @@ function SystemSettingsForm() {
                       />
                     </FormControl>
                     <FormDescription>
-                      Days after due date before marking as overdue
+                      Dias após o vencimento antes de marcar como atrasado
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -643,7 +643,7 @@ function SystemSettingsForm() {
               Analytics
             </CardTitle>
             <CardDescription>
-              Global analytics configuration
+              Configuração global de analytics
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -652,12 +652,12 @@ function SystemSettingsForm() {
               name="ga4MeasurementId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>GA4 Measurement ID</FormLabel>
+                  <FormLabel>ID de Medição GA4</FormLabel>
                   <FormControl>
                     <Input placeholder="G-XXXXXXXXXX" {...field} data-testid="input-system-ga4-id" />
                   </FormControl>
                   <FormDescription>
-                    System-wide Google Analytics 4 measurement ID
+                    ID de medição do Google Analytics 4 global do sistema
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -670,17 +670,17 @@ function SystemSettingsForm() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Webhook className="h-5 w-5" />
-              Webhook Integrations
+              Integrações Webhook
             </CardTitle>
             <CardDescription>
-              Configure webhooks to automate workflows with external tools like Make.com
+              Configure webhooks para automatizar fluxos de trabalho com ferramentas externas como Make.com
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="rounded-lg border p-4 bg-muted/50">
               <div className="flex items-center gap-2 mb-2">
                 <Link2 className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Webhook URL</span>
+                <span className="text-sm font-medium">URL do Webhook</span>
               </div>
               <code className="text-xs bg-background p-2 rounded block overflow-x-auto" data-testid="text-webhook-url">
                 https://hook.us2.make.com/c0pafu46vy79gt9t3g9l3hbek8qub4nh81
@@ -694,9 +694,9 @@ function SystemSettingsForm() {
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                     <div className="space-y-0.5">
-                      <FormLabel className="text-base">Invoice Created</FormLabel>
+                      <FormLabel className="text-base">Fatura Criada</FormLabel>
                       <FormDescription>
-                        Trigger when a new invoice is created
+                        Disparar quando uma nova fatura é criada
                       </FormDescription>
                     </div>
                     <FormControl>
@@ -715,9 +715,9 @@ function SystemSettingsForm() {
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                     <div className="space-y-0.5">
-                      <FormLabel className="text-base">Invoice Status Changed</FormLabel>
+                      <FormLabel className="text-base">Status da Fatura Alterado</FormLabel>
                       <FormDescription>
-                        Trigger when an invoice status changes (e.g., paid, sent)
+                        Disparar quando o status de uma fatura muda (ex: pago, enviado)
                       </FormDescription>
                     </div>
                     <FormControl>
@@ -736,9 +736,9 @@ function SystemSettingsForm() {
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                     <div className="space-y-0.5">
-                      <FormLabel className="text-base">Invoice Overdue</FormLabel>
+                      <FormLabel className="text-base">Fatura Atrasada</FormLabel>
                       <FormDescription>
-                        Trigger when an invoice becomes overdue
+                        Disparar quando uma fatura se torna atrasada
                       </FormDescription>
                     </div>
                     <FormControl>
@@ -754,8 +754,8 @@ function SystemSettingsForm() {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              When enabled, webhooks will forward invoice events to Make.com for automation workflows. 
-              Each event includes buyer details, invoice totals, and status information.
+              Quando ativados, os webhooks encaminharão eventos de faturas para o Make.com para fluxos de automação. 
+              Cada evento inclui detalhes do comprador, totais da fatura e informações de status.
             </p>
           </CardContent>
         </Card>
@@ -766,7 +766,7 @@ function SystemSettingsForm() {
             disabled={updateMutation.isPending}
             data-testid="button-save-system-settings"
           >
-            {updateMutation.isPending ? "Saving..." : "Save System Settings"}
+            {updateMutation.isPending ? "Salvando..." : "Salvar Configurações do Sistema"}
           </Button>
         </div>
       </form>
@@ -781,10 +781,10 @@ export default function SettingsPage() {
     <div className="p-6 space-y-6">
       <div>
         <h1 className="text-3xl font-semibold" data-testid="text-settings-title">
-          Settings
+          Configurações
         </h1>
         <p className="text-muted-foreground mt-1">
-          {isSuperAdmin ? "Manage system-wide settings" : "Manage your office settings"}
+          {isSuperAdmin ? "Gerencie as configurações do sistema" : "Gerencie as configurações do seu escritório"}
         </p>
       </div>
 
@@ -796,9 +796,9 @@ export default function SettingsPage() {
         <Card>
           <CardContent className="py-8 text-center">
             <Settings className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-lg font-medium mb-2">No Settings Available</h3>
+            <h3 className="text-lg font-medium mb-2">Nenhuma Configuração Disponível</h3>
             <p className="text-sm text-muted-foreground">
-              You need to be assigned to an office to access settings.
+              Você precisa estar associado a um escritório para acessar configurações.
             </p>
           </CardContent>
         </Card>
