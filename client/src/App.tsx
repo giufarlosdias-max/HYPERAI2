@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { RoleGuard } from "@/components/role-guard";
 import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/landing";
 import AdminDashboard from "@/pages/admin-dashboard";
@@ -42,8 +43,16 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
+function DashboardRouter() {
+  const { isSuperAdmin, isOfficeUser } = useAuth();
+  
+  if (isSuperAdmin) return <AdminDashboard />;
+  if (isOfficeUser) return <OfficeDashboard />;
+  return <Dashboard />;
+}
+
 function Router() {
-  const { isAuthenticated, isLoading, isSuperAdmin, isOfficeUser } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -65,43 +74,55 @@ function Router() {
     );
   }
 
-  const DashboardComponent = isSuperAdmin
-    ? AdminDashboard
-    : isOfficeUser
-    ? OfficeDashboard
-    : Dashboard;
-
   return (
     <AuthenticatedLayout>
       <Switch>
-        <Route path="/" component={DashboardComponent} />
+        <Route path="/" component={DashboardRouter} />
         
-        {isSuperAdmin && (
-          <>
-            <Route path="/offices" component={Offices} />
-            <Route path="/offices/:id" component={Offices} />
-            <Route path="/invoices" component={Invoices} />
-            <Route path="/reports" component={Reports} />
-            <Route path="/settings" component={SettingsPage} />
-          </>
-        )}
+        <Route path="/offices">
+          <RoleGuard requireSuperAdmin>
+            <Offices />
+          </RoleGuard>
+        </Route>
+        <Route path="/offices/:id">
+          <RoleGuard requireSuperAdmin>
+            <Offices />
+          </RoleGuard>
+        </Route>
         
-        {isOfficeUser && (
-          <>
-            <Route path="/buyers" component={Buyers} />
-            <Route path="/invoices" component={Invoices} />
-            <Route path="/reports" component={Reports} />
-            <Route path="/settings" component={SettingsPage} />
-          </>
-        )}
+        <Route path="/buyers">
+          <RoleGuard requireOfficeUser>
+            <Buyers />
+          </RoleGuard>
+        </Route>
         
-        {!isSuperAdmin && !isOfficeUser && (
-          <>
-            <Route path="/clients" component={Clients} />
-            <Route path="/invoices" component={Invoices} />
-            <Route path="/plans" component={Plans} />
-          </>
-        )}
+        <Route path="/clients">
+          <RoleGuard requireLegacyUser>
+            <Clients />
+          </RoleGuard>
+        </Route>
+        
+        <Route path="/invoices">
+          <Invoices />
+        </Route>
+        
+        <Route path="/reports">
+          <RoleGuard allowAny={["super_admin", "office_user"]}>
+            <Reports />
+          </RoleGuard>
+        </Route>
+        
+        <Route path="/settings">
+          <RoleGuard allowAny={["super_admin", "office_user"]}>
+            <SettingsPage />
+          </RoleGuard>
+        </Route>
+        
+        <Route path="/plans">
+          <RoleGuard requireLegacyUser>
+            <Plans />
+          </RoleGuard>
+        </Route>
         
         <Route component={NotFound} />
       </Switch>

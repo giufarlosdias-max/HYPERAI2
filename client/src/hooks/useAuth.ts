@@ -9,6 +9,7 @@ export function useAuth() {
 
   const isSuperAdmin = user?.role === "superadmin";
   const isOfficeUser = user?.role === "office" && !!user?.officeId;
+  const isLegacyUser = !!user && !isSuperAdmin && !isOfficeUser;
   const office: Office | undefined = user?.office;
 
   return {
@@ -17,6 +18,7 @@ export function useAuth() {
     isAuthenticated: !!user,
     isSuperAdmin,
     isOfficeUser,
+    isLegacyUser,
     office,
     refetch,
   };

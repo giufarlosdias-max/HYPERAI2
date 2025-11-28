@@ -53,13 +53,32 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
-  await storage.upsertUser({
+  const userData: any = {
     id: claims["sub"],
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
-  });
+  };
+
+  // Handle role from OIDC claims (for testing or custom setups)
+  // Check both 'roles' array and 'role' string formats
+  if (claims["roles"] && Array.isArray(claims["roles"]) && claims["roles"].length > 0) {
+    const role = claims["roles"][0];
+    if (role === "superadmin" || role === "super_admin") {
+      userData.role = "superadmin";
+    } else if (role === "office") {
+      userData.role = "office";
+    }
+  } else if (claims["role"]) {
+    if (claims["role"] === "superadmin" || claims["role"] === "super_admin") {
+      userData.role = "superadmin";
+    } else if (claims["role"] === "office") {
+      userData.role = "office";
+    }
+  }
+
+  await storage.upsertUser(userData);
 }
 
 export async function setupAuth(app: Express) {
