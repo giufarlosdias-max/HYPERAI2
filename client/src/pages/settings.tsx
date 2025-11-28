@@ -17,7 +17,7 @@ import {
   FormMessage,
   FormDescription,
 } from "@/components/ui/form";
-import { Settings, Building2, Mail, FileText, Palette, BarChart3, Bell, Upload, ImageIcon, Trash2, Webhook, Link2 } from "lucide-react";
+import { Settings, Building2, Mail, FileText, Palette, BarChart3, Bell, Upload, ImageIcon, Trash2, Webhook, Link2, MessageCircle, Phone, Send } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -45,6 +45,8 @@ const officeSettingsSchema = z.object({
 
 const systemSettingsSchema = z.object({
   ga4MeasurementId: z.string().optional(),
+  adminPhone: z.string().optional(),
+  whatsappNotificationsEnabled: z.boolean().optional(),
   emailNotificationsEnabled: z.boolean().optional(),
   reminderDaysBefore: z.number().min(0).max(30).optional(),
   overdueGraceDays: z.number().min(0).max(30).optional(),
@@ -500,7 +502,9 @@ function SystemSettingsForm() {
     resolver: zodResolver(systemSettingsSchema),
     defaultValues: {
       ga4MeasurementId: "",
-      emailNotificationsEnabled: true,
+      adminPhone: "38988289588",
+      whatsappNotificationsEnabled: true,
+      emailNotificationsEnabled: false,
       reminderDaysBefore: 1,
       overdueGraceDays: 1,
       webhookInvoiceCreatedEnabled: false,
@@ -513,7 +517,9 @@ function SystemSettingsForm() {
     if (settings) {
       form.reset({
         ga4MeasurementId: settings.ga4MeasurementId || "",
-        emailNotificationsEnabled: settings.emailNotificationsEnabled ?? true,
+        adminPhone: (settings as any).adminPhone || "38988289588",
+        whatsappNotificationsEnabled: (settings as any).whatsappNotificationsEnabled ?? true,
+        emailNotificationsEnabled: settings.emailNotificationsEnabled ?? false,
         reminderDaysBefore: settings.reminderDaysBefore ?? 1,
         overdueGraceDays: settings.overdueGraceDays ?? 1,
         webhookInvoiceCreatedEnabled: settings.webhookInvoiceCreatedEnabled ?? false,
@@ -533,6 +539,25 @@ function SystemSettingsForm() {
     },
     onError: () => {
       toast({ title: "Falha ao salvar configurações do sistema", variant: "destructive" });
+    },
+  });
+
+  const testWhatsAppMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("/api/notifications/test-whatsapp", "POST", {});
+    },
+    onSuccess: () => {
+      toast({ 
+        title: "Mensagem de teste enviada!",
+        description: "Verifique seu WhatsApp para confirmar o recebimento.",
+      });
+    },
+    onError: () => {
+      toast({ 
+        title: "Falha ao enviar mensagem de teste",
+        description: "Verifique se o número do administrador está correto.",
+        variant: "destructive" 
+      });
     },
   });
 
@@ -556,30 +581,56 @@ function SystemSettingsForm() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Bell className="h-5 w-5" />
-              Notificações
+              <MessageCircle className="h-5 w-5" />
+              Notificações WhatsApp
             </CardTitle>
             <CardDescription>
-              Configure as notificações do sistema
+              Configure as notificações automáticas via WhatsApp (Z-API)
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <FormField
               control={form.control}
-              name="emailNotificationsEnabled"
+              name="adminPhone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2">
+                    <Phone className="h-4 w-4" />
+                    Telefone do Administrador
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="38988289588"
+                      {...field}
+                      data-testid="input-admin-phone"
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Número para receber notificações administrativas (formato: DDD + número)
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="whatsappNotificationsEnabled"
               render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                   <div className="space-y-0.5">
-                    <FormLabel className="text-base">Notificações por E-mail</FormLabel>
+                    <FormLabel className="text-base flex items-center gap-2">
+                      <MessageCircle className="h-4 w-4 text-green-500" />
+                      Notificações via WhatsApp
+                    </FormLabel>
                     <FormDescription>
-                      Ativar notificações automáticas por e-mail para faturas
+                      Ativar notificações automáticas via WhatsApp para faturas
                     </FormDescription>
                   </div>
                   <FormControl>
                     <Switch
                       checked={field.value}
                       onCheckedChange={field.onChange}
-                      data-testid="switch-email-notifications"
+                      data-testid="switch-whatsapp-notifications"
                     />
                   </FormControl>
                 </FormItem>
@@ -760,7 +811,23 @@ function SystemSettingsForm() {
           </CardContent>
         </Card>
 
-        <div className="flex justify-end">
+        <div className="flex justify-between items-center">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => testWhatsAppMutation.mutate()}
+            disabled={testWhatsAppMutation.isPending}
+            data-testid="button-test-whatsapp"
+          >
+            {testWhatsAppMutation.isPending ? (
+              <>Enviando...</>
+            ) : (
+              <>
+                <Send className="mr-2 h-4 w-4" />
+                Testar WhatsApp
+              </>
+            )}
+          </Button>
           <Button
             type="submit"
             disabled={updateMutation.isPending}
