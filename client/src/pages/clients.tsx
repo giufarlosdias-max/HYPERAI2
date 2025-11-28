@@ -84,7 +84,7 @@ export default function Clients() {
 
   const createMutation = useMutation({
     mutationFn: async (data: ClientFormData) => {
-      return await apiRequest("POST", "/api/clients", data);
+      return await apiRequest("/api/clients", "POST", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
@@ -114,7 +114,7 @@ export default function Clients() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ClientFormData }) => {
-      return await apiRequest("PATCH", `/api/clients/${id}`, data);
+      return await apiRequest(`/api/clients/${id}`, "PATCH", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
@@ -143,7 +143,7 @@ export default function Clients() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest("DELETE", `/api/clients/${id}`);
+      return await apiRequest(`/api/clients/${id}`, "DELETE");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });

@@ -21,7 +21,7 @@ export default function Plans() {
 
   const changePlanMutation = useMutation({
     mutationFn: async (planId: string) => {
-      return await apiRequest("POST", "/api/user/plan", { planId });
+      return await apiRequest("/api/user/plan", "POST", { planId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
