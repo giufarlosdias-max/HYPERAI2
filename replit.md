@@ -69,7 +69,8 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
 - `invoices` - Invoice records linked to buyers/clients
 - `invoice_items` - Line items for invoices
 - `office_settings` - Per-office configuration (includes logoUrl, primaryColor, footerText)
-- `system_settings` - System-wide configuration (email notifications settings)
+- `system_settings` - System-wide configuration (email notifications, webhook settings)
+- `webhook_logs` - Webhook event logs with status, payload, and response data
 - `reports` - Generated report records
 - `plans` - Subscription plan definitions
 - `sessions` - Session storage for auth
@@ -99,6 +100,13 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
 12. **Settings**: Office branding (logo upload), email notifications, GA4 integration
 13. **Plan Limits**: Starter (50/mo), Professional (200/mo), Enterprise (unlimited)
 14. **Usage Tracking**: Monthly invoice count enforcement
+15. **Webhook Integrations**: 
+    - POST /webhook/invoice-created - Triggered when new invoice created
+    - POST /webhook/invoice-status - Triggered when invoice status changes
+    - POST /webhook/invoice-overdue - Triggered when invoice becomes overdue
+    - Configurable via Settings (Super Admin)
+    - Forwards events to Make.com for external automation
+    - All webhook events logged in webhook_logs table
 
 ## Component Structure
 
@@ -131,6 +139,12 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
 ### Notifications
 - `GET /api/notifications/status` - Get email service status
 - `POST /api/notifications/send-reminder` - Send payment reminder for invoice
+
+### Webhooks
+- `POST /webhook/invoice-created` - Receive invoice created events (payload: eventType, invoiceId, buyerName, buyerPhone, total, dueDate, status)
+- `POST /webhook/invoice-status` - Receive invoice status change events (payload: eventType, invoiceId, buyerName, buyerPhone, oldStatus, newStatus, total, dueDate)
+- `POST /webhook/invoice-overdue` - Receive invoice overdue events (payload: eventType, invoiceId, buyerName, buyerPhone, total, dueDate, daysLate)
+- `GET /api/webhook-logs` - Get webhook logs (Super Admin only)
 
 ## Development
 
@@ -166,3 +180,7 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
 - Updated office_settings schema with logoUrl field
 - Three-way role branching in invoices page
 - End-to-end tested all three user flows
+- Implemented webhook integration system with three event types
+- Added webhook_logs table for event tracking
+- Added webhook settings UI to admin Settings page
+- Webhooks forward to Make.com for external automation
