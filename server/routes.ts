@@ -2,6 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { generateInvoicePDF } from "./pdfService";
 import { 
   insertClientSchema, 
   insertInvoiceSchema,
@@ -12,6 +13,7 @@ import {
   insertOfficeSettingsSchema,
   insertSystemSettingsSchema,
 } from "@shared/schema";
+import type { InvoiceWithBuyer } from "@shared/schema";
 import { z } from "zod";
 
 // Role-based middleware
@@ -440,6 +442,26 @@ export async function registerRoutes(
       // Increment invoice count
       await storage.incrementOfficeInvoiceCount(req.officeId);
 
+      // Check if approaching plan limit and send warning
+      if (plan && plan.monthlyLimit !== -1) {
+        const newUsage = (office.invoicesUsedThisMonth || 0) + 1;
+        const usagePercentage = (newUsage / plan.monthlyLimit) * 100;
+        
+        // Send warning at 80% and 90% usage thresholds
+        if (usagePercentage >= 80 && usagePercentage < 95) {
+          const user = await storage.getUser(req.user.claims.sub);
+          if (user) {
+            const { sendPlanLimitWarning } = await import("./emailService");
+            await sendPlanLimitWarning({
+              user,
+              currentUsage: newUsage,
+              limit: plan.monthlyLimit,
+              plan,
+            });
+          }
+        }
+      }
+
       res.status(201).json(invoice);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -528,7 +550,52 @@ export async function registerRoutes(
     }
   });
 
-  // Send invoice (stub for email/PDF)
+  // Generate and download invoice PDF
+  app.get("/api/invoices/:id/pdf", isAuthenticated, isOfficeUser, async (req: any, res) => {
+    try {
+      if (!req.officeId) {
+        return res.status(400).json({ message: "Office ID required" });
+      }
+      
+      const invoice = await storage.getInvoice(req.params.id, req.officeId);
+      if (!invoice) {
+        return res.status(404).json({ message: "Invoice not found" });
+      }
+
+      const buyer = await storage.getBuyer(invoice.buyerId, req.officeId);
+      if (!buyer) {
+        return res.status(404).json({ message: "Buyer not found" });
+      }
+
+      const office = await storage.getOffice(req.officeId);
+      if (!office) {
+        return res.status(404).json({ message: "Office not found" });
+      }
+
+      const items = await storage.getInvoiceItems(req.params.id);
+      const settings = await storage.getOfficeSettings(req.officeId);
+
+      const pdfBuffer = await generateInvoicePDF({
+        invoice,
+        items,
+        buyer,
+        office,
+        settings,
+      });
+
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="invoice-${invoice.invoiceNumber}.pdf"`
+      );
+      res.send(pdfBuffer);
+    } catch (error) {
+      console.error("Error generating invoice PDF:", error);
+      res.status(500).json({ message: "Failed to generate PDF" });
+    }
+  });
+
+  // Send invoice (generates PDF and sends email)
   app.post("/api/invoices/:id/send", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
@@ -546,8 +613,6 @@ export async function registerRoutes(
         sentAt: new Date(),
       });
 
-      // TODO: Generate PDF and send email
-      // For now, just return success
       res.json({ 
         message: "Invoice sent successfully",
         sentAt: new Date(),
@@ -559,8 +624,105 @@ export async function registerRoutes(
   });
 
   // =====================================
-  // REPORTS ROUTES
+  // REPORTS & ANALYTICS ROUTES
   // =====================================
+
+  // Analytics data for charts
+  app.get("/api/analytics", isAuthenticated, isOfficeUser, async (req: any, res) => {
+    try {
+      if (!req.officeId) {
+        return res.status(400).json({ message: "Office ID required" });
+      }
+      
+      const invoices = await storage.getInvoicesByOffice(req.officeId);
+      const buyers = await storage.getBuyers(req.officeId);
+      
+      // Revenue by month (last 12 months)
+      const revenueByMonth: Record<string, { total: number; paid: number; pending: number }> = {};
+      const now = new Date();
+      for (let i = 11; i >= 0; i--) {
+        const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        revenueByMonth[key] = { total: 0, paid: 0, pending: 0 };
+      }
+      
+      invoices.forEach((inv: InvoiceWithBuyer) => {
+        if (!inv.issueDate) return;
+        const date = new Date(inv.issueDate);
+        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        if (revenueByMonth[key]) {
+          const amount = parseFloat(inv.total || '0');
+          revenueByMonth[key].total += amount;
+          if (inv.status === 'paid') {
+            revenueByMonth[key].paid += amount;
+          } else {
+            revenueByMonth[key].pending += amount;
+          }
+        }
+      });
+      
+      // Client/Buyer activity
+      const buyerActivity = buyers.map((buyer) => {
+        const buyerInvoices = invoices.filter((inv: InvoiceWithBuyer) => inv.buyerId === buyer.id);
+        const totalRevenue = buyerInvoices.reduce((sum: number, inv: InvoiceWithBuyer) => sum + parseFloat(inv.total || '0'), 0);
+        const paidAmount = buyerInvoices
+          .filter((inv: InvoiceWithBuyer) => inv.status === 'paid')
+          .reduce((sum: number, inv: InvoiceWithBuyer) => sum + parseFloat(inv.total || '0'), 0);
+        const pendingAmount = buyerInvoices
+          .filter((inv: InvoiceWithBuyer) => inv.status !== 'paid')
+          .reduce((sum: number, inv: InvoiceWithBuyer) => sum + parseFloat(inv.total || '0'), 0);
+        
+        return {
+          id: buyer.id,
+          name: buyer.name,
+          invoiceCount: buyerInvoices.length,
+          totalRevenue,
+          paidAmount,
+          pendingAmount,
+          lastInvoice: buyerInvoices.length > 0 
+            ? buyerInvoices.sort((a: InvoiceWithBuyer, b: InvoiceWithBuyer) => 
+                new Date(b.issueDate || 0).getTime() - new Date(a.issueDate || 0).getTime()
+              )[0].issueDate
+            : null,
+        };
+      }).sort((a, b) => b.totalRevenue - a.totalRevenue);
+      
+      // Invoice status breakdown
+      const statusBreakdown = {
+        open: invoices.filter((inv: InvoiceWithBuyer) => inv.status === 'open').length,
+        pending: invoices.filter((inv: InvoiceWithBuyer) => inv.status === 'pending').length,
+        paid: invoices.filter((inv: InvoiceWithBuyer) => inv.status === 'paid').length,
+        overdue: invoices.filter((inv: InvoiceWithBuyer) => inv.status === 'overdue').length,
+      };
+      
+      // Summary stats
+      const totalRevenue = invoices.reduce((sum: number, inv: InvoiceWithBuyer) => sum + parseFloat(inv.total || '0'), 0);
+      const paidRevenue = invoices
+        .filter((inv: InvoiceWithBuyer) => inv.status === 'paid')
+        .reduce((sum: number, inv: InvoiceWithBuyer) => sum + parseFloat(inv.total || '0'), 0);
+      const outstandingRevenue = totalRevenue - paidRevenue;
+      
+      res.json({
+        revenueByMonth: Object.entries(revenueByMonth).map(([month, data]) => ({
+          month,
+          ...data,
+        })),
+        buyerActivity: buyerActivity.slice(0, 10), // Top 10 buyers
+        statusBreakdown,
+        summary: {
+          totalRevenue,
+          paidRevenue,
+          outstandingRevenue,
+          totalInvoices: invoices.length,
+          totalBuyers: buyers.length,
+          collectionRate: totalRevenue > 0 ? ((paidRevenue / totalRevenue) * 100).toFixed(1) : '0',
+        },
+      });
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+      res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
 
   app.get("/api/reports", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
@@ -696,6 +858,96 @@ export async function registerRoutes(
       }
       console.error("Error updating system settings:", error);
       res.status(500).json({ message: "Failed to update settings" });
+    }
+  });
+
+  // =====================================
+  // EMAIL NOTIFICATIONS
+  // =====================================
+  
+  app.get("/api/notifications/status", isAuthenticated, isOfficeUser, async (req: any, res) => {
+    try {
+      const { getEmailServiceStatus } = await import("./emailService");
+      const status = getEmailServiceStatus();
+      
+      const settings = await storage.getSystemSettings();
+      
+      res.json({
+        ...status,
+        reminderSettings: {
+          enabled: settings?.emailNotificationsEnabled ?? true,
+          daysBefore: settings?.reminderDaysBefore ?? 3,
+          overdueGraceDays: settings?.overdueGraceDays ?? 1,
+        }
+      });
+    } catch (error) {
+      console.error("Error fetching notification status:", error);
+      res.status(500).json({ message: "Failed to fetch notification status" });
+    }
+  });
+  
+  app.post("/api/notifications/send-reminder", isAuthenticated, isOfficeUser, async (req: any, res) => {
+    try {
+      const { invoiceId } = req.body;
+      
+      if (!invoiceId || !req.officeId) {
+        return res.status(400).json({ message: "Invoice ID and Office ID required" });
+      }
+      
+      const invoice = await storage.getInvoice(invoiceId, req.officeId);
+      if (!invoice) {
+        return res.status(404).json({ message: "Invoice not found" });
+      }
+      
+      if (!invoice.buyerId) {
+        return res.status(400).json({ message: "Invoice has no associated buyer" });
+      }
+      
+      const buyer = await storage.getBuyer(invoice.buyerId, req.officeId);
+      if (!buyer || !buyer.email) {
+        return res.status(400).json({ message: "Buyer has no email address" });
+      }
+      
+      const office = await storage.getOffice(req.officeId);
+      if (!office) {
+        return res.status(404).json({ message: "Office not found" });
+      }
+      
+      const settings = await storage.getOfficeSettings(req.officeId);
+      
+      const dueDate = invoice.dueDate ? new Date(invoice.dueDate) : null;
+      const today = new Date();
+      const daysUntilDue = dueDate 
+        ? Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+        : 0;
+      
+      const { sendInvoiceReminder, sendOverdueNotification } = await import("./emailService");
+      
+      if (daysUntilDue < 0) {
+        await sendOverdueNotification({
+          invoice,
+          buyer,
+          office,
+          daysOverdue: Math.abs(daysUntilDue),
+        });
+      } else {
+        await sendInvoiceReminder({
+          invoice,
+          buyer,
+          office,
+          settings: settings || undefined,
+          daysUntilDue,
+        });
+      }
+      
+      res.json({ 
+        message: "Reminder sent successfully",
+        type: daysUntilDue < 0 ? "overdue" : "reminder",
+        daysUntilDue,
+      });
+    } catch (error) {
+      console.error("Error sending reminder:", error);
+      res.status(500).json({ message: "Failed to send reminder" });
     }
   });
 

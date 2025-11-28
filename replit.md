@@ -9,6 +9,9 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
 - Replit Auth integration with OIDC role mapping
 - PostgreSQL database for persistent storage
 - Tiered subscription plans with usage limits
+- Invoice PDF generation with customizable templates
+- Advanced reporting & analytics with data visualization
+- Email notification infrastructure (stub implementation)
 
 ## User Roles
 
@@ -45,7 +48,7 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
   - Buyers management (office users)
   - Clients management (legacy users)
   - Invoices management (role-specific views)
-  - Reports page (super admin + office users)
+  - Reports & Analytics page (super admin + office users)
   - Settings page (super admin + office users)
   - Plans/Pricing (legacy users)
 
@@ -53,8 +56,10 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
 - **Express.js** with TypeScript
 - **Replit Auth** (OIDC) with role mapping
 - **PostgreSQL** with Drizzle ORM
+- **PDFKit** for invoice PDF generation
 - API endpoints under `/api/`
 - Role-based middleware (isSuperAdmin, isOfficeUser)
+- Email service (stub implementation ready for integration)
 
 ### Database Schema (shared/schema.ts)
 - `users` - User accounts with role, officeId, plan information
@@ -63,8 +68,8 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
 - `clients` - Legacy client records (backward compatibility)
 - `invoices` - Invoice records linked to buyers/clients
 - `invoice_items` - Line items for invoices
-- `office_settings` - Per-office configuration
-- `system_settings` - System-wide configuration
+- `office_settings` - Per-office configuration (includes logoUrl, primaryColor, footerText)
+- `system_settings` - System-wide configuration (email notifications settings)
 - `reports` - Generated report records
 - `plans` - Subscription plan definitions
 - `sessions` - Session storage for auth
@@ -77,11 +82,23 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
 4. **Dashboard Analytics**: Monthly sales charts, key metrics per role
 5. **Office Management**: CRUD for offices (super admin)
 6. **Buyer/Client Management**: CRUD for buyers (office) or clients (legacy)
-7. **Invoice Management**: Role-specific views, send/PDF stubs
-8. **Reports**: Generate/view/delete reports with file stubs
-9. **Settings**: Office branding (logo upload), email notifications, GA4 integration
-10. **Plan Limits**: Starter (50/mo), Professional (200/mo), Enterprise (unlimited)
-11. **Usage Tracking**: Monthly invoice count enforcement
+7. **Invoice Management**: Role-specific views with PDF generation & download
+8. **PDF Generation**: Customizable invoice PDFs with office branding, logo, colors
+9. **Reports & Analytics**: 
+   - Revenue trend charts (12-month view)
+   - Invoice status breakdown (pie chart)
+   - Monthly revenue breakdown (stacked bar chart)
+   - Top clients by revenue table
+   - Generate/export reports
+10. **Invoice Templates**: Customizable via Settings (logo, brand color, footer text, payment terms)
+11. **Email Notifications**: 
+    - Send payment reminders to clients
+    - Overdue invoice notices
+    - Plan limit warnings
+    - (Stub implementation - connect SendGrid/Resend for production)
+12. **Settings**: Office branding (logo upload), email notifications, GA4 integration
+13. **Plan Limits**: Starter (50/mo), Professional (200/mo), Enterprise (unlimited)
+14. **Usage Tracking**: Monthly invoice count enforcement
 
 ## Component Structure
 
@@ -91,7 +108,29 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
 
 ### Pages with Role Branching
 - `invoices.tsx` - SuperAdminInvoicesView, OfficeInvoicesView, LegacyInvoicesView
+- `reports.tsx` - Analytics dashboard with Recharts visualizations
 - Dashboard router selects AdminDashboard, OfficeDashboard, or Dashboard
+
+### Services (server/)
+- `pdfService.ts` - Invoice PDF generation with pdfkit
+- `emailService.ts` - Email notification service (stub)
+
+## API Endpoints
+
+### Invoices
+- `GET /api/invoices` - List invoices (role-filtered)
+- `POST /api/invoices` - Create invoice
+- `PATCH /api/invoices/:id` - Update invoice
+- `DELETE /api/invoices/:id` - Delete invoice
+- `GET /api/invoices/:id/pdf` - Download invoice PDF
+- `POST /api/invoices/:id/send` - Mark invoice as sent
+
+### Analytics
+- `GET /api/analytics` - Get analytics data (revenue trends, buyer activity, status breakdown)
+
+### Notifications
+- `GET /api/notifications/status` - Get email service status
+- `POST /api/notifications/send-reminder` - Send payment reminder for invoice
 
 ## Development
 
@@ -112,13 +151,18 @@ AccountPro is a comprehensive multi-tenant SaaS platform for accountants with ro
 - Blue primary color scheme
 - Dark mode support
 
+## Future Enhancements (Pending)
+- **Stripe Integration**: Payment processing and subscription management (user dismissed setup for now)
+- **Production Email Service**: Connect SendGrid or Resend integration for real email delivery
+- **Automated Reminders**: Scheduled job for automatic invoice reminders based on due dates
+
 ## Recent Changes
-- Implemented multi-tenant architecture with Offices/Buyers
-- Added role-based access control with RoleGuard components
-- Fixed routing to use unconditional routes with role guards (not conditional JSX)
-- Added monthly sales chart to office dashboard
-- Added logo upload UI to settings
-- Created AccessDenied component for unauthorized access
-- Updated OIDC auth to read roles from claims
+- Added Invoice PDF generation with pdfkit (customizable templates)
+- Implemented Advanced Reporting & Analytics page with Recharts
+- Added analytics endpoint with revenue trends, buyer activity, status breakdown
+- Created email notification service infrastructure
+- Added "Send Reminder" button for pending/overdue invoices
+- Implemented logo upload and storage in office settings
+- Updated office_settings schema with logoUrl field
 - Three-way role branching in invoices page
 - End-to-end tested all three user flows

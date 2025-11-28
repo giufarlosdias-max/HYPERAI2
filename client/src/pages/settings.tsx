@@ -39,6 +39,7 @@ const officeSettingsSchema = z.object({
   paymentTerms: z.string().optional(),
   footerText: z.string().optional(),
   primaryColor: z.string().optional(),
+  logoUrl: z.string().optional(),
   ga4MeasurementId: z.string().optional(),
 });
 
@@ -52,21 +53,12 @@ const systemSettingsSchema = z.object({
 type OfficeSettingsFormValues = z.infer<typeof officeSettingsSchema>;
 type SystemSettingsFormValues = z.infer<typeof systemSettingsSchema>;
 
-function LogoUploadSection() {
+function LogoUploadSection({ logoUrl, onLogoChange }: { 
+  logoUrl?: string; 
+  onLogoChange: (url: string | null) => void;
+}) {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-
-  const { data: settingsData } = useQuery<{ settings?: OfficeSettings; office?: Office }>({
-    queryKey: ["/api/settings/office"],
-  });
-
-  useEffect(() => {
-    if (settingsData?.settings?.logoUrl) {
-      setLogoPreview(settingsData.settings.logoUrl);
-    }
-  }, [settingsData]);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -92,7 +84,8 @@ function LogoUploadSection() {
 
     const reader = new FileReader();
     reader.onload = () => {
-      setLogoPreview(reader.result as string);
+      const base64 = reader.result as string;
+      onLogoChange(base64);
     };
     reader.readAsDataURL(file);
 
@@ -103,7 +96,7 @@ function LogoUploadSection() {
   };
 
   const handleRemoveLogo = () => {
-    setLogoPreview(null);
+    onLogoChange(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -127,10 +120,10 @@ function LogoUploadSection() {
       <CardContent>
         <div className="flex items-center gap-6">
           <div className="shrink-0" data-testid="logo-preview-container">
-            {logoPreview ? (
+            {logoUrl ? (
               <div className="relative h-24 w-24 rounded-md border overflow-hidden">
                 <img
-                  src={logoPreview}
+                  src={logoUrl}
                   alt="Logo preview"
                   className="h-full w-full object-contain"
                   data-testid="img-logo-preview"
@@ -153,13 +146,12 @@ function LogoUploadSection() {
                 variant="outline"
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
                 data-testid="button-upload-logo"
               >
                 <Upload className="h-4 w-4 mr-2" />
-                {logoPreview ? "Change Logo" : "Upload Logo"}
+                {logoUrl ? "Change Logo" : "Upload Logo"}
               </Button>
-              {logoPreview && (
+              {logoUrl && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -210,6 +202,7 @@ function OfficeSettingsForm() {
       paymentTerms: "",
       footerText: "",
       primaryColor: "#3b82f6",
+      logoUrl: "",
       ga4MeasurementId: "",
     },
   });
@@ -230,6 +223,7 @@ function OfficeSettingsForm() {
         paymentTerms: settings?.paymentTerms || "",
         footerText: settings?.footerText || "",
         primaryColor: settings?.primaryColor || "#3b82f6",
+        logoUrl: settings?.logoUrl || "",
         ga4MeasurementId: settings?.ga4MeasurementId || "",
       });
     }
@@ -351,7 +345,10 @@ function OfficeSettingsForm() {
           </CardContent>
         </Card>
 
-        <LogoUploadSection />
+        <LogoUploadSection 
+          logoUrl={form.watch("logoUrl")} 
+          onLogoChange={(url) => form.setValue("logoUrl", url || "")} 
+        />
 
         <Card>
           <CardHeader>

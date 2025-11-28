@@ -63,6 +63,8 @@ import {
   AlertTriangle,
   Send,
   Building2,
+  Download,
+  Bell,
 } from "lucide-react";
 import { format } from "date-fns";
 import type { Buyer, Client, InvoiceWithBuyer, InvoiceWithClient, Plan, Office } from "@shared/schema";
@@ -222,6 +224,25 @@ function OfficeInvoicesView() {
     onError: (error: Error) => {
       toast({
         title: "Error sending invoice",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const reminderMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("/api/notifications/send-reminder", "POST", { invoiceId: id });
+    },
+    onSuccess: (data: { message: string; type: string }) => {
+      toast({ 
+        title: data.type === "overdue" ? "Overdue notice sent" : "Reminder sent",
+        description: "The client will receive an email notification."
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error sending reminder",
         description: error.message,
         variant: "destructive",
       });
@@ -459,6 +480,14 @@ function OfficeInvoicesView() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => window.open(`/api/invoices/${invoice.id}/pdf`, '_blank')}
+                            data-testid={`button-download-invoice-${invoice.id}`}
+                          >
+                            <Download className="h-4 w-4" />
+                          </Button>
                           {invoice.status === "open" && (
                             <Button
                               variant="ghost"
@@ -468,6 +497,18 @@ function OfficeInvoicesView() {
                               data-testid={`button-send-invoice-${invoice.id}`}
                             >
                               <Send className="h-4 w-4" />
+                            </Button>
+                          )}
+                          {(invoice.status === "pending" || invoice.status === "overdue") && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => reminderMutation.mutate(invoice.id)}
+                              disabled={reminderMutation.isPending}
+                              title="Send payment reminder"
+                              data-testid={`button-remind-invoice-${invoice.id}`}
+                            >
+                              <Bell className="h-4 w-4" />
                             </Button>
                           )}
                           <Button
@@ -982,7 +1023,7 @@ function LegacyInvoicesView() {
     if (invoice) {
       setEditingInvoice(invoice);
       form.reset({
-        clientId: invoice.clientId || "",
+        clientId: invoice.client?.id || "",
         invoiceNumber: invoice.invoiceNumber,
         amount: invoice.total || "0",
         status: invoice.status as "pending" | "paid" | "overdue",

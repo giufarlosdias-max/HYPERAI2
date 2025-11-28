@@ -231,6 +231,7 @@ export const officeSettings = pgTable("office_settings", {
   paymentTerms: text("payment_terms"),
   footerText: text("footer_text"),
   primaryColor: varchar("primary_color").default("#3b82f6"),
+  logoUrl: text("logo_url"), // Base64 or URL to the logo
   ga4MeasurementId: varchar("ga4_measurement_id"), // Google Analytics 4 ID
   updatedAt: timestamp("updated_at").defaultNow(),
 });
