@@ -17,7 +17,7 @@ import {
   FormMessage,
   FormDescription,
 } from "@/components/ui/form";
-import { Settings, Building2, Mail, FileText, Palette, BarChart3, Bell, Upload, ImageIcon, Trash2 } from "lucide-react";
+import { Settings, Building2, Mail, FileText, Palette, BarChart3, Bell, Upload, ImageIcon, Trash2, Webhook, Link2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -48,6 +48,9 @@ const systemSettingsSchema = z.object({
   emailNotificationsEnabled: z.boolean().optional(),
   reminderDaysBefore: z.number().min(0).max(30).optional(),
   overdueGraceDays: z.number().min(0).max(30).optional(),
+  webhookInvoiceCreatedEnabled: z.boolean().optional(),
+  webhookInvoiceStatusEnabled: z.boolean().optional(),
+  webhookInvoiceOverdueEnabled: z.boolean().optional(),
 });
 
 type OfficeSettingsFormValues = z.infer<typeof officeSettingsSchema>;
@@ -500,6 +503,9 @@ function SystemSettingsForm() {
       emailNotificationsEnabled: true,
       reminderDaysBefore: 1,
       overdueGraceDays: 1,
+      webhookInvoiceCreatedEnabled: false,
+      webhookInvoiceStatusEnabled: false,
+      webhookInvoiceOverdueEnabled: false,
     },
   });
 
@@ -510,6 +516,9 @@ function SystemSettingsForm() {
         emailNotificationsEnabled: settings.emailNotificationsEnabled ?? true,
         reminderDaysBefore: settings.reminderDaysBefore ?? 1,
         overdueGraceDays: settings.overdueGraceDays ?? 1,
+        webhookInvoiceCreatedEnabled: settings.webhookInvoiceCreatedEnabled ?? false,
+        webhookInvoiceStatusEnabled: settings.webhookInvoiceStatusEnabled ?? false,
+        webhookInvoiceOverdueEnabled: settings.webhookInvoiceOverdueEnabled ?? false,
       });
     }
   }, [settings, form]);
@@ -654,6 +663,100 @@ function SystemSettingsForm() {
                 </FormItem>
               )}
             />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Webhook className="h-5 w-5" />
+              Webhook Integrations
+            </CardTitle>
+            <CardDescription>
+              Configure webhooks to automate workflows with external tools like Make.com
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="rounded-lg border p-4 bg-muted/50">
+              <div className="flex items-center gap-2 mb-2">
+                <Link2 className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Webhook URL</span>
+              </div>
+              <code className="text-xs bg-background p-2 rounded block overflow-x-auto" data-testid="text-webhook-url">
+                https://hook.us2.make.com/c0pafu46vy79gt9t3g9l3hbek8qub4nh81
+              </code>
+            </div>
+
+            <div className="space-y-4">
+              <FormField
+                control={form.control}
+                name="webhookInvoiceCreatedEnabled"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base">Invoice Created</FormLabel>
+                      <FormDescription>
+                        Trigger when a new invoice is created
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        data-testid="switch-webhook-invoice-created"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="webhookInvoiceStatusEnabled"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base">Invoice Status Changed</FormLabel>
+                      <FormDescription>
+                        Trigger when an invoice status changes (e.g., paid, sent)
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        data-testid="switch-webhook-invoice-status"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="webhookInvoiceOverdueEnabled"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base">Invoice Overdue</FormLabel>
+                      <FormDescription>
+                        Trigger when an invoice becomes overdue
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        data-testid="switch-webhook-invoice-overdue"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <p className="text-sm text-muted-foreground">
+              When enabled, webhooks will forward invoice events to Make.com for automation workflows. 
+              Each event includes buyer details, invoice totals, and status information.
+            </p>
           </CardContent>
         </Card>
 
