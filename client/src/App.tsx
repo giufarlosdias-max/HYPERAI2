@@ -9,6 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { RoleGuard } from "@/components/role-guard";
 import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/landing";
+import LoginPage from "@/pages/login";
 import AdminDashboard from "@/pages/admin-dashboard";
 import OfficeDashboard from "@/pages/office-dashboard";
 import Dashboard from "@/pages/dashboard";
@@ -59,7 +60,7 @@ function Router() {
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
           <div className="h-8 w-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-muted-foreground">Carregando...</p>
+           <p className="text-sm text-muted-foreground">Carregando...</p>
         </div>
       </div>
     );
@@ -69,6 +70,7 @@ function Router() {
     return (
       <Switch>
         <Route path="/" component={Landing} />
+        <Route path="/login" component={LoginPage} />
         <Route component={Landing} />
       </Switch>
     );

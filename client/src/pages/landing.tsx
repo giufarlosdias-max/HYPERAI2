@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Link } from "wouter";
 import {
   Zap,
   Users,
@@ -120,12 +121,12 @@ export default function Landing() {
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <a href="/api/login">
+            <Link href="/login">
               <Button data-testid="button-login">
                 Entrar
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
-            </a>
+            </Link>
           </div>
         </div>
       </header>
@@ -147,12 +148,12 @@ export default function Landing() {
             — seus clientes.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <a href="/api/login">
+            <Link href="/login">
               <Button size="lg" className="px-8" data-testid="button-get-started">
                 Começar Grátis
                 <Rocket className="ml-2 h-4 w-4" />
               </Button>
-            </a>
+            </Link>
           </div>
         </div>
       </section>

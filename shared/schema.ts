@@ -31,8 +31,10 @@ export const sessions = pgTable(
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
+  password: varchar("password"), // For local authentication
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
+  phone: varchar("phone"), // Phone number for contact
   profileImageUrl: varchar("profile_image_url"),
   role: varchar("role").default("office"), // 'superadmin' or 'office'
   officeId: varchar("office_id"), // Links to office if role is 'office'

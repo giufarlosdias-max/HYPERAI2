@@ -15,6 +15,7 @@ import {
 } from "@shared/schema";
 import type { InvoiceWithBuyer } from "@shared/schema";
 import { z } from "zod";
+import bcrypt from "bcryptjs";
 
 // Role-based middleware
 const isSuperAdmin = async (req: any, res: Response, next: NextFunction) => {
@@ -120,6 +121,97 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error making super admin:", error);
       res.status(500).json({ message: "Failed to update user role" });
+    }
+  });
+
+  // =====================================
+  // LOCAL AUTHENTICATION ROUTES
+  // =====================================
+
+  // Local login endpoint
+  app.post("/api/auth/login", async (req: any, res) => {
+    try {
+      const { email, password } = req.body;
+
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email e senha são obrigatórios" });
+      }
+
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(401).json({ message: "Credenciais inválidas" });
+      }
+
+      if (!user.password) {
+        return res.status(401).json({ message: "Este usuário não possui autenticação local. Use o login via Replit." });
+      }
+
+      const isPasswordValid = await bcrypt.compare(password, user.password);
+      if (!isPasswordValid) {
+        return res.status(401).json({ message: "Credenciais inválidas" });
+      }
+
+      // Create session for local auth user
+      req.login({ claims: { sub: user.id } }, (err: any) => {
+        if (err) {
+          console.error("Login session error:", err);
+          return res.status(500).json({ message: "Erro ao criar sessão" });
+        }
+        
+        // Return user data without password
+        const { password: _, ...userWithoutPassword } = user;
+        res.json(userWithoutPassword);
+      });
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Erro ao fazer login" });
+    }
+  });
+
+  // Local logout endpoint
+  app.post("/api/auth/logout", (req: any, res) => {
+    req.logout((err: any) => {
+      if (err) {
+        console.error("Logout error:", err);
+        return res.status(500).json({ message: "Erro ao fazer logout" });
+      }
+      res.json({ message: "Logout realizado com sucesso" });
+    });
+  });
+
+  // Get current user (supports both local and OIDC auth)
+  app.get("/api/auth/me", async (req: any, res) => {
+    try {
+      let userId: string | undefined;
+
+      // Check for local auth session
+      if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.session?.passport?.user?.claims?.sub) {
+        userId = req.session.passport.user.claims.sub;
+      }
+
+      if (!userId) {
+        return res.status(401).json({ message: "Não autenticado" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      // If user has office, include office info
+      if (user.officeId) {
+        const office = await storage.getOffice(user.officeId);
+        const { password: _, ...userWithoutPassword } = user;
+        return res.json({ ...userWithoutPassword, office });
+      }
+
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error fetching current user:", error);
+      res.status(500).json({ message: "Erro ao buscar usuário" });
     }
   });
 
