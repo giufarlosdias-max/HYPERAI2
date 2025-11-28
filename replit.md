@@ -6,7 +6,7 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 ## Estado Atual
 - Implementação multi-tenant completa com três tipos de função: Super Admin, Usuário de Escritório, Usuário Legado
 - Controle de acesso baseado em funções com componentes RoleGuard
-- Integração Replit Auth com mapeamento de funções OIDC
+- **Autenticação Dual**: Suporte a login local (email/senha) e Replit Auth (OIDC)
 - Banco de dados PostgreSQL para armazenamento persistente
 - Planos de assinatura em níveis com limites de uso
 - Geração de PDF de faturas com templates personalizáveis
@@ -80,7 +80,10 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 
 1. **Multi-Tenant Architecture**: Super Admin → Offices → Buyers → Invoices hierarchy
 2. **Role-Based Access Control**: RoleGuard components with AccessDenied fallback
-3. **Authentication**: Replit Auth (OIDC) with role claim parsing
+3. **Autenticação Dual**: 
+   - Login local com email/senha (bcrypt para hash de senhas)
+   - Replit Auth (OIDC) com mapeamento de funções
+   - Página de login em `/login` com formulário de credenciais
 4. **Dashboard Analytics**: Monthly sales charts, key metrics per role
 5. **Office Management**: CRUD for offices (super admin)
 6. **Buyer/Client Management**: CRUD for buyers (office) or clients (legacy)
@@ -126,6 +129,13 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 
 ## API Endpoints
 
+### Autenticação
+- `POST /api/auth/login` - Login local (email/senha)
+- `POST /api/auth/logout` - Logout
+- `GET /api/auth/me` - Usuário atual (suporta auth local e OIDC)
+- `GET /api/auth/user` - Usuário atual (OIDC apenas)
+- `POST /api/auth/make-superadmin` - Promover usuário a Super Admin
+
 ### Invoices
 - `GET /api/invoices` - List invoices (role-filtered)
 - `POST /api/invoices` - Create invoice
@@ -169,6 +179,7 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 
 ## Páginas Traduzidas (PT-BR)
 - Landing page com slogan "SUA EMPRESA NA PALMA DA MÃO"
+- **Página de Login** (`/login`) - Formulário de autenticação local
 - Página 404 (Não Encontrada)
 - Página de Acesso Negado
 - Sidebar de navegação completa
@@ -192,7 +203,33 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 - **Portal do Cliente**: Portal de autoatendimento para clientes
 - **Financeiro Simples**: Módulo de gestão financeira básica
 
+## Super Admin Inicial
+O super admin inicial do sistema é:
+- **Nome**: Giufarlos Dias
+- **Email**: giufarlosdias@hotmail.com
+- **Telefone**: 38988289588
+- **Senha**: Hyperai@123 (hash bcrypt armazenado)
+
+### Criando Novos Usuários Locais
+Para criar um novo usuário com senha local, use o seguinte SQL:
+```sql
+INSERT INTO users (email, password, first_name, last_name, phone, role)
+VALUES (
+  'email@exemplo.com',
+  -- Hash gerado com: bcrypt.hashSync('senha', 10)
+  '$2b$10$HASH_DA_SENHA',
+  'Nome',
+  'Sobrenome',
+  '11999999999',
+  'superadmin' -- ou 'office'
+);
+```
+
 ## Mudanças Recentes
+- **Sistema de autenticação dual implementado**: Login local (email/senha) + Replit Auth (OIDC)
+- **Página de login criada** (`/login`) com formulário de credenciais
+- **Super Admin criado**: Giufarlos Dias (giufarlosdias@hotmail.com)
+- **Campos password e phone adicionados** ao schema de usuários
 - Tradução completa da interface para Português Brasileiro
 - Rebranding para AmbnTech HYPERAI com nova identidade visual
 - Geração de PDF de faturas com pdfkit (templates personalizáveis)
