@@ -15,6 +15,10 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
+localPort = 36037
+externalPort = 3000
+
+[[ports]]
 localPort = 42493
 externalPort = 3001
 
@@ -48,3 +52,9 @@ waitForPort = 5000
 
 [agent]
 integrations = ["javascript_log_in_with_replit:1.0.0", "javascript_database:1.0.0"]
+
+[userenv]
+
+[userenv.shared]
+ZAPI_INSTANCE_ID = "3EADC6F618F02167A1C03AD30AC9AAD1"
+ZAPI_TOKEN = "25A549CA3574BD3A3C738223"

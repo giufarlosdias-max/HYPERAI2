@@ -1,17 +1,24 @@
 import type { Invoice, Buyer, Office, OfficeSettings, User, Plan } from "@shared/schema";
 
-function getZApiConfig(): { instanceId: string; token: string; endpoint: string } | null {
+function getZApiConfig(): { instanceId: string; token: string; clientToken: string; endpoint: string } | null {
   const instanceId = process.env.ZAPI_INSTANCE_ID;
   const token = process.env.ZAPI_TOKEN;
+  const clientToken = process.env.ZAPI_CLIENT_TOKEN;
   
   if (!instanceId || !token) {
     console.warn("⚠️ [WhatsApp] Z-API credentials not configured. Set ZAPI_INSTANCE_ID and ZAPI_TOKEN environment variables.");
     return null;
   }
   
+  if (!clientToken) {
+    console.warn("⚠️ [WhatsApp] Z-API Client-Token not configured. Set ZAPI_CLIENT_TOKEN environment variable.");
+    return null;
+  }
+  
   return {
     instanceId,
     token,
+    clientToken,
     endpoint: `https://api.z-api.io/instances/${instanceId}/token/${token}/send-text`
   };
 }
@@ -66,6 +73,7 @@ export async function sendWhatsAppMessage(phone: string, message: string): Promi
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Client-Token': config.clientToken,
       },
       body: JSON.stringify({
         phone: formattedPhone,
@@ -308,13 +316,23 @@ export function getWhatsAppServiceStatus(): {
   provider: string;
   message: string;
 } {
-  const config = getZApiConfig();
+  const instanceId = process.env.ZAPI_INSTANCE_ID;
+  const token = process.env.ZAPI_TOKEN;
+  const clientToken = process.env.ZAPI_CLIENT_TOKEN;
   
-  if (!config) {
+  if (!instanceId || !token) {
     return {
       configured: false,
       provider: "Z-API",
-      message: "Serviço de WhatsApp não configurado. Configure ZAPI_INSTANCE_ID e ZAPI_TOKEN nas variáveis de ambiente."
+      message: "Configure ZAPI_INSTANCE_ID e ZAPI_TOKEN nas variáveis de ambiente."
+    };
+  }
+  
+  if (!clientToken) {
+    return {
+      configured: false,
+      provider: "Z-API",
+      message: "Configure ZAPI_CLIENT_TOKEN (token de segurança da conta Z-API) nas variáveis de ambiente."
     };
   }
   
