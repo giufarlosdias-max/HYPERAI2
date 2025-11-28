@@ -150,16 +150,24 @@ export async function setupAuth(app: Express) {
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
+  // Hydrate req.user from session if not already set (for local auth)
+  const sessionData = req.session as any;
+  if (!req.user && sessionData?.passport?.user) {
+    req.user = sessionData.passport.user;
+  }
+  
   const user = req.user as any;
 
-  // Check if user is authenticated at all
-  if (!req.isAuthenticated()) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
-
-  // Local auth (password-based) - user has claims.sub but no expires_at
+  // Check for local auth (password-based) - user has claims.sub but no expires_at
+  // This must be checked BEFORE req.isAuthenticated() because local sessions
+  // may not properly set the passport flag
   if (user?.claims?.sub && !user.expires_at) {
     return next();
+  }
+
+  // Check if user is authenticated via passport
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Unauthorized" });
   }
 
   // OIDC auth - requires expires_at check
