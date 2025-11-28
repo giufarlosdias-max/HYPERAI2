@@ -1029,5 +1029,215 @@ export async function registerRoutes(
     }
   });
 
+  // =====================================
+  // WEBHOOK ENDPOINTS
+  // =====================================
+  
+  const EXTERNAL_WEBHOOK_URL = "https://hook.us2.make.com/c0pafu46vy79gt9t3g9l3hbek8qub4nh81";
+
+  // Validation schemas for webhooks
+  const invoiceCreatedSchema = z.object({
+    eventType: z.literal("invoice_created"),
+    invoiceId: z.string(),
+    buyerName: z.string(),
+    buyerPhone: z.string(),
+    total: z.number(),
+    dueDate: z.string(),
+    status: z.literal("open"),
+    pdfUrl: z.string().optional(),
+  });
+
+  const invoiceStatusSchema = z.object({
+    eventType: z.literal("invoice_status_changed"),
+    invoiceId: z.string(),
+    buyerName: z.string(),
+    buyerPhone: z.string(),
+    oldStatus: z.string(),
+    newStatus: z.string(),
+    total: z.number(),
+    dueDate: z.string(),
+  });
+
+  const invoiceOverdueSchema = z.object({
+    eventType: z.literal("invoice_overdue"),
+    invoiceId: z.string(),
+    buyerName: z.string(),
+    buyerPhone: z.string(),
+    total: z.number(),
+    dueDate: z.string(),
+    daysLate: z.number(),
+  });
+
+  // Helper function to forward webhook and log
+  async function forwardWebhook(
+    eventType: string,
+    payload: any,
+    invoiceId?: string
+  ): Promise<{ success: boolean; log: any }> {
+    // Create initial log entry
+    const log = await storage.createWebhookLog({
+      eventType,
+      invoiceId: invoiceId || null,
+      payload,
+      status: "pending",
+    });
+
+    try {
+      // Forward to external webhook
+      const response = await fetch(EXTERNAL_WEBHOOK_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const responseBody = await response.text();
+
+      // Update log with response
+      await storage.updateWebhookLog(log.id, {
+        status: response.ok ? "success" : "failed",
+        responseStatus: response.status,
+        responseBody,
+      });
+
+      return { success: response.ok, log };
+    } catch (error: any) {
+      // Update log with error
+      await storage.updateWebhookLog(log.id, {
+        status: "failed",
+        error: error.message,
+      });
+
+      return { success: false, log };
+    }
+  }
+
+  // POST /webhook/invoice-created
+  app.post("/webhook/invoice-created", async (req, res) => {
+    try {
+      // Check if webhook is enabled
+      const settings = await storage.getSystemSettings();
+      if (!settings?.webhookInvoiceCreatedEnabled) {
+        return res.status(403).json({ message: "Webhook is disabled" });
+      }
+
+      // Validate input
+      const validatedData = invoiceCreatedSchema.parse(req.body);
+      
+      console.log(`[Webhook] invoice_created triggered for invoice: ${validatedData.invoiceId}`);
+      
+      // Forward webhook and log
+      const { success, log } = await forwardWebhook(
+        "invoice_created",
+        validatedData,
+        validatedData.invoiceId
+      );
+
+      res.status(success ? 200 : 502).json({
+        message: success ? "Webhook forwarded successfully" : "Failed to forward webhook",
+        logId: log.id,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid payload",
+          errors: error.errors,
+        });
+      }
+      console.error("Error processing invoice-created webhook:", error);
+      res.status(500).json({ message: "Failed to process webhook" });
+    }
+  });
+
+  // POST /webhook/invoice-status
+  app.post("/webhook/invoice-status", async (req, res) => {
+    try {
+      // Check if webhook is enabled
+      const settings = await storage.getSystemSettings();
+      if (!settings?.webhookInvoiceStatusEnabled) {
+        return res.status(403).json({ message: "Webhook is disabled" });
+      }
+
+      // Validate input
+      const validatedData = invoiceStatusSchema.parse(req.body);
+      
+      console.log(`[Webhook] invoice_status_changed triggered for invoice: ${validatedData.invoiceId} (${validatedData.oldStatus} -> ${validatedData.newStatus})`);
+      
+      // Forward webhook and log
+      const { success, log } = await forwardWebhook(
+        "invoice_status_changed",
+        validatedData,
+        validatedData.invoiceId
+      );
+
+      res.status(success ? 200 : 502).json({
+        message: success ? "Webhook forwarded successfully" : "Failed to forward webhook",
+        logId: log.id,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid payload",
+          errors: error.errors,
+        });
+      }
+      console.error("Error processing invoice-status webhook:", error);
+      res.status(500).json({ message: "Failed to process webhook" });
+    }
+  });
+
+  // POST /webhook/invoice-overdue
+  app.post("/webhook/invoice-overdue", async (req, res) => {
+    try {
+      // Check if webhook is enabled
+      const settings = await storage.getSystemSettings();
+      if (!settings?.webhookInvoiceOverdueEnabled) {
+        return res.status(403).json({ message: "Webhook is disabled" });
+      }
+
+      // Validate input
+      const validatedData = invoiceOverdueSchema.parse(req.body);
+      
+      console.log(`[Webhook] invoice_overdue triggered for invoice: ${validatedData.invoiceId} (${validatedData.daysLate} days late)`);
+      
+      // Forward webhook and log
+      const { success, log } = await forwardWebhook(
+        "invoice_overdue",
+        validatedData,
+        validatedData.invoiceId
+      );
+
+      res.status(success ? 200 : 502).json({
+        message: success ? "Webhook forwarded successfully" : "Failed to forward webhook",
+        logId: log.id,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid payload",
+          errors: error.errors,
+        });
+      }
+      console.error("Error processing invoice-overdue webhook:", error);
+      res.status(500).json({ message: "Failed to process webhook" });
+    }
+  });
+
+  // GET /api/webhook-logs - Admin only, get webhook logs
+  app.get("/api/webhook-logs", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 100;
+      const logs = await storage.getWebhookLogs(limit);
+      res.json(logs);
+    } catch (error) {
+      console.error("Error fetching webhook logs:", error);
+      res.status(500).json({ message: "Failed to fetch webhook logs" });
+    }
+  });
+
   return httpServer;
 }
