@@ -9,6 +9,7 @@ import {
   reports,
   officeSettings,
   systemSettings,
+  webhookLogs,
   type User,
   type UpsertUser,
   type Client,
@@ -28,6 +29,8 @@ import {
   type InsertOfficeSettings,
   type SystemSettings,
   type InsertSystemSettings,
+  type WebhookLog,
+  type InsertWebhookLog,
   type InvoiceWithBuyer,
   type DashboardStats,
   type SuperAdminStats,
@@ -104,6 +107,11 @@ export interface IStorage {
   // Dashboard stats
   getOfficeDashboardStats(officeId: string): Promise<DashboardStats>;
   getSuperAdminDashboardStats(): Promise<SuperAdminStats>;
+
+  // Webhook logs operations
+  getWebhookLogs(limit?: number): Promise<WebhookLog[]>;
+  createWebhookLog(log: InsertWebhookLog): Promise<WebhookLog>;
+  updateWebhookLog(id: string, updates: Partial<InsertWebhookLog>): Promise<WebhookLog | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -711,6 +719,29 @@ export class DatabaseStorage implements IStorage {
       overdueAmount: formatCurrency(overdueAmount),
       defaultPercentage: Math.round(defaultPercentage * 100) / 100,
     };
+  }
+
+  // Webhook logs operations
+  async getWebhookLogs(limit: number = 100): Promise<WebhookLog[]> {
+    return await db
+      .select()
+      .from(webhookLogs)
+      .orderBy(desc(webhookLogs.createdAt))
+      .limit(limit);
+  }
+
+  async createWebhookLog(logData: InsertWebhookLog): Promise<WebhookLog> {
+    const [log] = await db.insert(webhookLogs).values(logData).returning();
+    return log;
+  }
+
+  async updateWebhookLog(id: string, updates: Partial<InsertWebhookLog>): Promise<WebhookLog | undefined> {
+    const [log] = await db
+      .update(webhookLogs)
+      .set(updates)
+      .where(eq(webhookLogs.id, id))
+      .returning();
+    return log;
   }
 }
 
