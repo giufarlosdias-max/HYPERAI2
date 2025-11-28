@@ -256,7 +256,9 @@ export type OfficeSettings = typeof officeSettings.$inferSelect;
 export const systemSettings = pgTable("system_settings", {
   id: varchar("id").primaryKey().default("global"),
   ga4MeasurementId: varchar("ga4_measurement_id"),
-  emailNotificationsEnabled: boolean("email_notifications_enabled").default(true),
+  adminPhone: varchar("admin_phone").default("38988289588"),
+  whatsappNotificationsEnabled: boolean("whatsapp_notifications_enabled").default(true),
+  emailNotificationsEnabled: boolean("email_notifications_enabled").default(false),
   reminderDaysBefore: integer("reminder_days_before").default(1),
   overdueGraceDays: integer("overdue_grace_days").default(1),
   webhookInvoiceCreatedEnabled: boolean("webhook_invoice_created_enabled").default(false),
