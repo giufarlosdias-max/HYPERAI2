@@ -147,7 +147,6 @@ export class DatabaseStorage implements IStorage {
 
   async upsertUser(userData: UpsertUser): Promise<User> {
     const updateSet: any = {
-      email: userData.email,
       firstName: userData.firstName,
       lastName: userData.lastName,
       profileImageUrl: userData.profileImageUrl,
@@ -159,12 +158,27 @@ export class DatabaseStorage implements IStorage {
       updateSet.role = userData.role;
     }
     
+    // First check if a user with this email already exists (e.g., from local auth)
+    if (userData.email) {
+      const existingByEmail = await this.getUserByEmail(userData.email);
+      if (existingByEmail) {
+        // User exists with this email, update instead of insert
+        const [updated] = await db
+          .update(users)
+          .set(updateSet)
+          .where(eq(users.email, userData.email))
+          .returning();
+        return updated;
+      }
+    }
+    
+    // No existing user with this email, proceed with normal upsert by ID
     const [user] = await db
       .insert(users)
       .values(userData)
       .onConflictDoUpdate({
         target: users.id,
-        set: updateSet,
+        set: { ...updateSet, email: userData.email },
       })
       .returning();
     return user;
