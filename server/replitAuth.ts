@@ -152,7 +152,18 @@ export async function setupAuth(app: Express) {
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
 
-  if (!req.isAuthenticated() || !user.expires_at) {
+  // Check if user is authenticated at all
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  // Local auth (password-based) - user has claims.sub but no expires_at
+  if (user?.claims?.sub && !user.expires_at) {
+    return next();
+  }
+
+  // OIDC auth - requires expires_at check
+  if (!user?.expires_at) {
     return res.status(401).json({ message: "Unauthorized" });
   }
 
