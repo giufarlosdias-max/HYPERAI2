@@ -174,7 +174,8 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 - `REPL_ID` - Replit app identifier (auto-set)
 - `ISSUER_URL` - OIDC issuer (defaults to Replit)
 - `ZAPI_INSTANCE_ID` - ID da instância Z-API para WhatsApp
-- `ZAPI_TOKEN` - Token de autenticação Z-API
+- `ZAPI_TOKEN` - Token de autenticação da instância Z-API
+- `ZAPI_CLIENT_TOKEN` - Token de segurança da conta Z-API (Client-Token header)
 
 ## Preferências do Usuário
 - Design profissional e limpo seguindo convenções de software contábil
