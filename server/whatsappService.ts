@@ -6,12 +6,12 @@ function getZApiConfig(): { instanceId: string; token: string; clientToken: stri
   const clientToken = process.env.ZAPI_CLIENT_TOKEN;
   
   if (!instanceId || !token) {
-    console.warn("⚠️ [WhatsApp] Z-API credentials not configured. Set ZAPI_INSTANCE_ID and ZAPI_TOKEN environment variables.");
+    console.log("[WhatsApp] Z-API credentials not configured");
     return null;
   }
   
   if (!clientToken) {
-    console.warn("⚠️ [WhatsApp] Z-API Client-Token not configured. Set ZAPI_CLIENT_TOKEN environment variable.");
+    console.log("[WhatsApp] Z-API Client-Token not configured");
     return null;
   }
   
@@ -29,18 +29,52 @@ interface WhatsAppResponse {
   error?: string;
 }
 
-function formatPhoneNumber(phone: string): string {
+interface PhoneValidationResult {
+  valid: boolean;
+  formatted: string;
+  error?: string;
+}
+
+function validateAndFormatPhoneNumber(phone: string): PhoneValidationResult {
   const cleaned = phone.replace(/\D/g, '');
   
+  if (cleaned.length < 10) {
+    return {
+      valid: false,
+      formatted: '',
+      error: `Número de telefone inválido: muito curto (${cleaned.length} dígitos). Esperado: 10-13 dígitos.`
+    };
+  }
+  
+  if (cleaned.length > 15) {
+    return {
+      valid: false,
+      formatted: '',
+      error: `Número de telefone inválido: muito longo (${cleaned.length} dígitos). Esperado: 10-13 dígitos.`
+    };
+  }
+  
   if (cleaned.startsWith('55')) {
-    return cleaned;
+    const localNumber = cleaned.substring(2);
+    if (localNumber.length < 10 || localNumber.length > 11) {
+      return {
+        valid: false,
+        formatted: '',
+        error: `Número brasileiro inválido após código do país: ${localNumber.length} dígitos. Esperado: 10-11 dígitos.`
+      };
+    }
+    return { valid: true, formatted: cleaned };
   }
   
-  if (cleaned.length === 11 || cleaned.length === 10) {
-    return `55${cleaned}`;
+  if (cleaned.length === 10 || cleaned.length === 11) {
+    return { valid: true, formatted: `55${cleaned}` };
   }
   
-  return `55${cleaned}`;
+  return {
+    valid: false,
+    formatted: '',
+    error: `Formato de telefone não reconhecido: ${cleaned.length} dígitos. Use formato brasileiro (DDD + número).`
+  };
 }
 
 function formatCurrency(amount: string | number): string {
@@ -65,9 +99,17 @@ export async function sendWhatsAppMessage(phone: string, message: string): Promi
       };
     }
     
-    const formattedPhone = formatPhoneNumber(phone);
+    const phoneValidation = validateAndFormatPhoneNumber(phone);
+    if (!phoneValidation.valid) {
+      console.log(`[WhatsApp] ${phoneValidation.error}`);
+      return {
+        success: false,
+        error: phoneValidation.error,
+      };
+    }
     
-    console.log(`📱 [WhatsApp] Enviando mensagem para ${formattedPhone}...`);
+    const formattedPhone = phoneValidation.formatted;
+    console.log(`[WhatsApp] Enviando mensagem para ${formattedPhone.substring(0, 4)}...`);
     
     const response = await fetch(config.endpoint, {
       method: 'POST',
@@ -81,23 +123,43 @@ export async function sendWhatsAppMessage(phone: string, message: string): Promi
       }),
     });
 
-    const data = await response.json();
+    const contentType = response.headers.get('content-type') || '';
+    
+    if (!contentType.includes('application/json')) {
+      const textBody = await response.text();
+      console.log(`[WhatsApp] Resposta inesperada do servidor (${response.status})`);
+      return {
+        success: false,
+        error: `Resposta inesperada do servidor: ${response.status}`,
+      };
+    }
+    
+    let data: any;
+    try {
+      data = await response.json();
+    } catch {
+      console.log(`[WhatsApp] Erro ao parsear resposta JSON`);
+      return {
+        success: false,
+        error: 'Erro ao processar resposta do servidor',
+      };
+    }
 
     if (response.ok) {
-      console.log(`✅ [WhatsApp] Mensagem enviada com sucesso para ${formattedPhone}`);
+      console.log(`[WhatsApp] Mensagem enviada com sucesso`);
       return {
         success: true,
         messageId: data.messageId || data.zapiMessageId,
       };
     } else {
-      console.error(`❌ [WhatsApp] Erro ao enviar mensagem:`, data);
+      console.log(`[WhatsApp] Erro ao enviar mensagem: ${data.message || data.error || 'desconhecido'}`);
       return {
         success: false,
         error: data.message || data.error || 'Erro desconhecido',
       };
     }
   } catch (error) {
-    console.error(`❌ [WhatsApp] Erro de conexão:`, error);
+    console.log(`[WhatsApp] Erro de conexão: ${error instanceof Error ? error.message : 'desconhecido'}`);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Erro de conexão',
