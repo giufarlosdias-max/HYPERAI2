@@ -1,0 +1,127 @@
+I want to upgrade the current web app into a full-featured Accounting SaaS platform with the following specifications. Keep the existing codebase and extend it. I am the Super Admin and must have access to everything. Make sure all database models, APIs, and front-end pages reflect these requirements:
+
+===========================================================
+🏛️ SYSTEM ROLES AND ACCESS
+===========================================================
+1. Create a SUPER ADMIN role (me) with full control over:
+   - Offices (my clients)
+   - Buyers registered by each Office
+   - All invoices in the system
+   - Metrics, analytics, and reports
+
+2. Each Office (client) gets its own virtual dashboard after login with:
+   - Ability to manage its own Buyers
+   - Ability to create, edit, and delete invoices
+   - View metrics only related to its data
+
+3. Buyers are linked to Offices, and Invoices are linked to both the Office and the Buyer.
+
+===========================================================
+👥 DATA STRUCTURE
+===========================================================
+Add or extend database tables/models:
+
+- SuperAdmin
+- Offices (id, name, email, plan, logo, contact info, monthly invoice limits)
+- Buyers (id, officeId, name, email, phone, status)
+- Invoices (id, officeId, buyerId, date, items, unit price, quantity, status = open, pending, overdue, paid, total)
+- Reports (id, ownerId, period, type, createdAt, fileURL)
+- System Settings for each Office (logo upload, contact email, password change)
+
+===========================================================
+📊 DASHBOARDS AND METRICS
+===========================================================
+Create a dashboard for BOTH Super Admin and Offices with cards and charts showing:
+
+- Number of invoices
+- Total sold
+- Total received (status = paid)
+- Total to receive (status = open/pending)
+- Overdue amount (status = overdue)
+- Percentage of default (inadimplência)
+- Monthly chart of sales performance
+
+===========================================================
+📁 CLIENT OFFICE PANEL (VIRTUAL OFFICE)
+===========================================================
+Inside each Office dashboard, create pages for:
+
+- Buyers management (CRUD)
+- Invoice management (CRUD)
+- Metrics
+- Reports History
+- Settings (Office logo, contact info, password)
+
+===========================================================
+⚙️ SETTINGS PAGE
+===========================================================
+For both Super Admin and Offices, create a "Settings" page where they can:
+
+- Update business information
+- Change password
+- Add/edit logo (logo must appear in header and invoice PDFs)
+- Upload brand images
+
+===========================================================
+📄 INVOICE BEHAVIOR AND AUTOMATIONS
+===========================================================
+
+1. Add a button on invoice edit and create views:
+   **"Save and Send"**
+   When clicked:
+   - Save invoice changes
+   - Generate a PDF of the invoice
+   - Automatically email the PDF to the Buyer
+   - Log the event in Reports
+
+2. STATUS FLOW AUTOMATION:
+   - When invoice status changes (open → pending → overdue → paid):
+     → Send email automatically to Buyer and Office owner
+
+3. DAILY SCHEDULED TASK:
+   - Check invoices that are due today and send:
+     - Reminder email on the due date
+     - Overdue email the day after
+     - Notify Super Admin
+
+===========================================================
+📈 GOOGLE ANALYTICS
+===========================================================
+Integrate Google Analytics 4. Add a settings field for the Super Admin to insert the GA4 Measurement ID. Track:
+
+- Page views for Dashboard, Offices, Buyers, Invoices, Settings
+- Events: invoice_created, invoice_sent, invoice_status_changed
+
+===========================================================
+📑 REPORTS HISTORY
+===========================================================
+Create a "Reports" page for both Super Admin and Offices:
+
+- Store generated reports in the database
+- Allow filters by date and Office
+- Show download link if a PDF exists
+
+===========================================================
+🎨 UI IMPROVEMENTS
+===========================================================
+- Use modern accounting-themed styling
+- Responsive UI
+- Sidebar navigation
+- Display office name and logo in header
+
+===========================================================
+IMPORTANT
+===========================================================
+Do NOT rewrite the app. EXTEND it.
+When done, test the system end-to-end:
+- Create Office
+- Create Buyer
+- Create Invoice
+- Change status
+- Ensure emails and PDF generation work
+- Check dashboards are accurate
+
+===========================================================
+END OF SPECIFICATIONS
+===========================================================
+Make these changes now.

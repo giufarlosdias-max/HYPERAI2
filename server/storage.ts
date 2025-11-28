@@ -3,6 +3,12 @@ import {
   clients,
   invoices,
   plans,
+  offices,
+  buyers,
+  invoiceItems,
+  reports,
+  officeSettings,
+  systemSettings,
   type User,
   type UpsertUser,
   type Client,
@@ -10,34 +16,85 @@ import {
   type Invoice,
   type InsertInvoice,
   type Plan,
-  type InvoiceWithClient,
+  type Office,
+  type InsertOffice,
+  type Buyer,
+  type InsertBuyer,
+  type InvoiceItem,
+  type InsertInvoiceItem,
+  type Report,
+  type InsertReport,
+  type OfficeSettings,
+  type InsertOfficeSettings,
+  type SystemSettings,
+  type InsertSystemSettings,
+  type InvoiceWithBuyer,
+  type DashboardStats,
+  type SuperAdminStats,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, sql, gte } from "drizzle-orm";
+import { eq, desc, and, sql, gte, or, ne } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (required for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
-  updateUserPlan(userId: string, planId: string): Promise<User | undefined>;
-  incrementUserInvoiceCount(userId: string): Promise<void>;
-  decrementUserInvoiceCount(userId: string): Promise<void>;
-  resetMonthlyInvoiceCounts(): Promise<void>;
+  updateUserRole(userId: string, role: string, officeId?: string): Promise<User | undefined>;
+  getAllUsers(): Promise<User[]>;
 
-  // Client operations
+  // Legacy Client operations (backward compatibility)
   getClients(userId: string): Promise<Client[]>;
   getClient(id: string, userId: string): Promise<Client | undefined>;
   createClient(userId: string, client: InsertClient): Promise<Client>;
   updateClient(id: string, userId: string, client: Partial<InsertClient>): Promise<Client | undefined>;
   deleteClient(id: string, userId: string): Promise<boolean>;
 
-  // Invoice operations
-  getInvoices(userId: string, limit?: number): Promise<InvoiceWithClient[]>;
-  getInvoice(id: string, userId: string): Promise<InvoiceWithClient | undefined>;
-  createInvoice(userId: string, invoice: InsertInvoice): Promise<Invoice>;
-  updateInvoice(id: string, userId: string, invoice: Partial<InsertInvoice>): Promise<Invoice | undefined>;
-  deleteInvoice(id: string, userId: string): Promise<boolean>;
-  getInvoicesThisMonth(userId: string): Promise<number>;
+  // Office operations
+  getOffices(): Promise<Office[]>;
+  getOffice(id: string): Promise<Office | undefined>;
+  createOffice(office: InsertOffice): Promise<Office>;
+  updateOffice(id: string, office: Partial<InsertOffice>): Promise<Office | undefined>;
+  deleteOffice(id: string): Promise<boolean>;
+  incrementOfficeInvoiceCount(officeId: string): Promise<void>;
+  decrementOfficeInvoiceCount(officeId: string): Promise<void>;
+  resetOfficeMonthlyInvoiceCounts(): Promise<void>;
+
+  // Buyer operations
+  getBuyers(officeId: string): Promise<Buyer[]>;
+  getBuyer(id: string, officeId: string): Promise<Buyer | undefined>;
+  createBuyer(officeId: string, buyer: InsertBuyer): Promise<Buyer>;
+  updateBuyer(id: string, officeId: string, buyer: Partial<InsertBuyer>): Promise<Buyer | undefined>;
+  deleteBuyer(id: string, officeId: string): Promise<boolean>;
+
+  // Invoice operations (multi-tenant)
+  getInvoicesByOffice(officeId: string, limit?: number): Promise<InvoiceWithBuyer[]>;
+  getInvoice(id: string, officeId: string): Promise<InvoiceWithBuyer | undefined>;
+  getAllInvoices(limit?: number): Promise<(Invoice & { buyer?: Buyer; office?: Office })[]>;
+  createInvoice(officeId: string, invoice: InsertInvoice): Promise<Invoice>;
+  updateInvoice(id: string, officeId: string, invoice: Partial<InsertInvoice>): Promise<Invoice | undefined>;
+  deleteInvoice(id: string, officeId: string): Promise<boolean>;
+  getInvoicesThisMonthByOffice(officeId: string): Promise<number>;
+
+  // Invoice Items operations
+  getInvoiceItems(invoiceId: string): Promise<InvoiceItem[]>;
+  createInvoiceItem(item: InsertInvoiceItem): Promise<InvoiceItem>;
+  updateInvoiceItem(id: string, item: Partial<InsertInvoiceItem>): Promise<InvoiceItem | undefined>;
+  deleteInvoiceItem(id: string): Promise<boolean>;
+  deleteInvoiceItems(invoiceId: string): Promise<void>;
+
+  // Reports operations
+  getReports(ownerId: string, ownerType: string): Promise<Report[]>;
+  getAllReports(): Promise<Report[]>;
+  createReport(report: InsertReport): Promise<Report>;
+  deleteReport(id: string): Promise<boolean>;
+
+  // Office Settings operations
+  getOfficeSettings(officeId: string): Promise<OfficeSettings | undefined>;
+  upsertOfficeSettings(officeId: string, settings: Partial<InsertOfficeSettings>): Promise<OfficeSettings>;
+
+  // System Settings operations
+  getSystemSettings(): Promise<SystemSettings | undefined>;
+  updateSystemSettings(settings: Partial<InsertSystemSettings>): Promise<SystemSettings>;
 
   // Plan operations
   getPlans(): Promise<Plan[]>;
@@ -45,12 +102,8 @@ export interface IStorage {
   seedPlans(): Promise<void>;
 
   // Dashboard stats
-  getDashboardStats(userId: string): Promise<{
-    totalClients: number;
-    invoicesThisMonth: number;
-    totalRevenue: string;
-    pendingAmount: string;
-  }>;
+  getOfficeDashboardStats(officeId: string): Promise<DashboardStats>;
+  getSuperAdminDashboardStats(): Promise<SuperAdminStats>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -78,46 +131,20 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async updateUserPlan(userId: string, planId: string): Promise<User | undefined> {
+  async updateUserRole(userId: string, role: string, officeId?: string): Promise<User | undefined> {
     const [user] = await db
       .update(users)
-      .set({ planId, updatedAt: new Date() })
+      .set({ role, officeId, updatedAt: new Date() })
       .where(eq(users.id, userId))
       .returning();
     return user;
   }
 
-  async incrementUserInvoiceCount(userId: string): Promise<void> {
-    await db
-      .update(users)
-      .set({
-        invoicesUsedThisMonth: sql`${users.invoicesUsedThisMonth} + 1`,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId));
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
   }
 
-  async decrementUserInvoiceCount(userId: string): Promise<void> {
-    await db
-      .update(users)
-      .set({
-        invoicesUsedThisMonth: sql`GREATEST(0, ${users.invoicesUsedThisMonth} - 1)`,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId));
-  }
-
-  async resetMonthlyInvoiceCounts(): Promise<void> {
-    await db
-      .update(users)
-      .set({
-        invoicesUsedThisMonth: 0,
-        billingCycleStart: new Date(),
-        updatedAt: new Date(),
-      });
-  }
-
-  // Client operations
+  // Legacy Client operations (backward compatibility)
   async getClients(userId: string): Promise<Client[]> {
     return await db
       .select()
@@ -163,74 +190,207 @@ export class DatabaseStorage implements IStorage {
     return result.length > 0;
   }
 
-  // Invoice operations
-  async getInvoices(userId: string, limit?: number): Promise<InvoiceWithClient[]> {
+  // Office operations
+  async getOffices(): Promise<Office[]> {
+    return await db.select().from(offices).orderBy(desc(offices.createdAt));
+  }
+
+  async getOffice(id: string): Promise<Office | undefined> {
+    const [office] = await db.select().from(offices).where(eq(offices.id, id));
+    return office;
+  }
+
+  async createOffice(officeData: InsertOffice): Promise<Office> {
+    const [office] = await db.insert(offices).values(officeData).returning();
+    
+    // Create default settings for the office
+    await db.insert(officeSettings).values({
+      officeId: office.id,
+      contactEmail: officeData.email,
+    });
+    
+    return office;
+  }
+
+  async updateOffice(id: string, officeData: Partial<InsertOffice>): Promise<Office | undefined> {
+    const [office] = await db
+      .update(offices)
+      .set({ ...officeData, updatedAt: new Date() })
+      .where(eq(offices.id, id))
+      .returning();
+    return office;
+  }
+
+  async deleteOffice(id: string): Promise<boolean> {
+    const result = await db.delete(offices).where(eq(offices.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async incrementOfficeInvoiceCount(officeId: string): Promise<void> {
+    await db
+      .update(offices)
+      .set({
+        invoicesUsedThisMonth: sql`${offices.invoicesUsedThisMonth} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(eq(offices.id, officeId));
+  }
+
+  async decrementOfficeInvoiceCount(officeId: string): Promise<void> {
+    await db
+      .update(offices)
+      .set({
+        invoicesUsedThisMonth: sql`GREATEST(0, ${offices.invoicesUsedThisMonth} - 1)`,
+        updatedAt: new Date(),
+      })
+      .where(eq(offices.id, officeId));
+  }
+
+  async resetOfficeMonthlyInvoiceCounts(): Promise<void> {
+    await db
+      .update(offices)
+      .set({
+        invoicesUsedThisMonth: 0,
+        billingCycleStart: new Date(),
+        updatedAt: new Date(),
+      });
+  }
+
+  // Buyer operations
+  async getBuyers(officeId: string): Promise<Buyer[]> {
+    return await db
+      .select()
+      .from(buyers)
+      .where(eq(buyers.officeId, officeId))
+      .orderBy(desc(buyers.createdAt));
+  }
+
+  async getBuyer(id: string, officeId: string): Promise<Buyer | undefined> {
+    const [buyer] = await db
+      .select()
+      .from(buyers)
+      .where(and(eq(buyers.id, id), eq(buyers.officeId, officeId)));
+    return buyer;
+  }
+
+  async createBuyer(officeId: string, buyerData: InsertBuyer): Promise<Buyer> {
+    const [buyer] = await db
+      .insert(buyers)
+      .values({ ...buyerData, officeId })
+      .returning();
+    return buyer;
+  }
+
+  async updateBuyer(
+    id: string,
+    officeId: string,
+    buyerData: Partial<InsertBuyer>
+  ): Promise<Buyer | undefined> {
+    const [buyer] = await db
+      .update(buyers)
+      .set({ ...buyerData, updatedAt: new Date() })
+      .where(and(eq(buyers.id, id), eq(buyers.officeId, officeId)))
+      .returning();
+    return buyer;
+  }
+
+  async deleteBuyer(id: string, officeId: string): Promise<boolean> {
+    const result = await db
+      .delete(buyers)
+      .where(and(eq(buyers.id, id), eq(buyers.officeId, officeId)))
+      .returning();
+    return result.length > 0;
+  }
+
+  // Invoice operations (multi-tenant)
+  async getInvoicesByOffice(officeId: string, limit?: number): Promise<InvoiceWithBuyer[]> {
     const query = db
       .select({
         invoice: invoices,
-        client: clients,
+        buyer: buyers,
       })
       .from(invoices)
-      .leftJoin(clients, eq(invoices.clientId, clients.id))
-      .where(eq(invoices.userId, userId))
+      .leftJoin(buyers, eq(invoices.buyerId, buyers.id))
+      .where(eq(invoices.officeId, officeId))
       .orderBy(desc(invoices.createdAt));
 
     const results = limit ? await query.limit(limit) : await query;
 
     return results.map((r) => ({
       ...r.invoice,
-      client: r.client!,
+      buyer: r.buyer!,
     }));
   }
 
-  async getInvoice(id: string, userId: string): Promise<InvoiceWithClient | undefined> {
+  async getInvoice(id: string, officeId: string): Promise<InvoiceWithBuyer | undefined> {
     const [result] = await db
       .select({
         invoice: invoices,
-        client: clients,
+        buyer: buyers,
       })
       .from(invoices)
-      .leftJoin(clients, eq(invoices.clientId, clients.id))
-      .where(and(eq(invoices.id, id), eq(invoices.userId, userId)));
+      .leftJoin(buyers, eq(invoices.buyerId, buyers.id))
+      .where(and(eq(invoices.id, id), eq(invoices.officeId, officeId)));
 
     if (!result) return undefined;
 
     return {
       ...result.invoice,
-      client: result.client!,
+      buyer: result.buyer!,
     };
   }
 
-  async createInvoice(userId: string, invoiceData: InsertInvoice): Promise<Invoice> {
+  async getAllInvoices(limit?: number): Promise<(Invoice & { buyer?: Buyer; office?: Office })[]> {
+    const query = db
+      .select({
+        invoice: invoices,
+        buyer: buyers,
+        office: offices,
+      })
+      .from(invoices)
+      .leftJoin(buyers, eq(invoices.buyerId, buyers.id))
+      .leftJoin(offices, eq(invoices.officeId, offices.id))
+      .orderBy(desc(invoices.createdAt));
+
+    const results = limit ? await query.limit(limit) : await query;
+
+    return results.map((r) => ({
+      ...r.invoice,
+      buyer: r.buyer ?? undefined,
+      office: r.office ?? undefined,
+    }));
+  }
+
+  async createInvoice(officeId: string, invoiceData: InsertInvoice): Promise<Invoice> {
     const [invoice] = await db
       .insert(invoices)
-      .values({ ...invoiceData, userId })
+      .values({ ...invoiceData, officeId })
       .returning();
     return invoice;
   }
 
   async updateInvoice(
     id: string,
-    userId: string,
+    officeId: string,
     invoiceData: Partial<InsertInvoice>
   ): Promise<Invoice | undefined> {
     const [invoice] = await db
       .update(invoices)
       .set({ ...invoiceData, updatedAt: new Date() })
-      .where(and(eq(invoices.id, id), eq(invoices.userId, userId)))
+      .where(and(eq(invoices.id, id), eq(invoices.officeId, officeId)))
       .returning();
     return invoice;
   }
 
-  async deleteInvoice(id: string, userId: string): Promise<boolean> {
+  async deleteInvoice(id: string, officeId: string): Promise<boolean> {
     const result = await db
       .delete(invoices)
-      .where(and(eq(invoices.id, id), eq(invoices.userId, userId)))
+      .where(and(eq(invoices.id, id), eq(invoices.officeId, officeId)))
       .returning();
     return result.length > 0;
   }
 
-  async getInvoicesThisMonth(userId: string): Promise<number> {
+  async getInvoicesThisMonthByOffice(officeId: string): Promise<number> {
     const startOfMonth = new Date();
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);
@@ -240,12 +400,109 @@ export class DatabaseStorage implements IStorage {
       .from(invoices)
       .where(
         and(
-          eq(invoices.userId, userId),
+          eq(invoices.officeId, officeId),
           gte(invoices.createdAt, startOfMonth)
         )
       );
 
     return Number(result[0]?.count ?? 0);
+  }
+
+  // Invoice Items operations
+  async getInvoiceItems(invoiceId: string): Promise<InvoiceItem[]> {
+    return await db
+      .select()
+      .from(invoiceItems)
+      .where(eq(invoiceItems.invoiceId, invoiceId));
+  }
+
+  async createInvoiceItem(itemData: InsertInvoiceItem): Promise<InvoiceItem> {
+    const [item] = await db.insert(invoiceItems).values(itemData).returning();
+    return item;
+  }
+
+  async updateInvoiceItem(id: string, itemData: Partial<InsertInvoiceItem>): Promise<InvoiceItem | undefined> {
+    const [item] = await db
+      .update(invoiceItems)
+      .set(itemData)
+      .where(eq(invoiceItems.id, id))
+      .returning();
+    return item;
+  }
+
+  async deleteInvoiceItem(id: string): Promise<boolean> {
+    const result = await db.delete(invoiceItems).where(eq(invoiceItems.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async deleteInvoiceItems(invoiceId: string): Promise<void> {
+    await db.delete(invoiceItems).where(eq(invoiceItems.invoiceId, invoiceId));
+  }
+
+  // Reports operations
+  async getReports(ownerId: string, ownerType: string): Promise<Report[]> {
+    return await db
+      .select()
+      .from(reports)
+      .where(and(eq(reports.ownerId, ownerId), eq(reports.ownerType, ownerType)))
+      .orderBy(desc(reports.createdAt));
+  }
+
+  async getAllReports(): Promise<Report[]> {
+    return await db.select().from(reports).orderBy(desc(reports.createdAt));
+  }
+
+  async createReport(reportData: InsertReport): Promise<Report> {
+    const [report] = await db.insert(reports).values(reportData).returning();
+    return report;
+  }
+
+  async deleteReport(id: string): Promise<boolean> {
+    const result = await db.delete(reports).where(eq(reports.id, id)).returning();
+    return result.length > 0;
+  }
+
+  // Office Settings operations
+  async getOfficeSettings(officeId: string): Promise<OfficeSettings | undefined> {
+    const [settings] = await db
+      .select()
+      .from(officeSettings)
+      .where(eq(officeSettings.officeId, officeId));
+    return settings;
+  }
+
+  async upsertOfficeSettings(officeId: string, settingsData: Partial<InsertOfficeSettings>): Promise<OfficeSettings> {
+    const existing = await this.getOfficeSettings(officeId);
+    
+    if (existing) {
+      const [settings] = await db
+        .update(officeSettings)
+        .set({ ...settingsData, updatedAt: new Date() })
+        .where(eq(officeSettings.officeId, officeId))
+        .returning();
+      return settings;
+    } else {
+      const [settings] = await db
+        .insert(officeSettings)
+        .values({ ...settingsData, officeId })
+        .returning();
+      return settings;
+    }
+  }
+
+  // System Settings operations
+  async getSystemSettings(): Promise<SystemSettings | undefined> {
+    const [settings] = await db.select().from(systemSettings).where(eq(systemSettings.id, "global"));
+    return settings;
+  }
+
+  async updateSystemSettings(settingsData: Partial<InsertSystemSettings>): Promise<SystemSettings> {
+    const [settings] = await db
+      .update(systemSettings)
+      .set({ ...settingsData, updatedAt: new Date() })
+      .where(eq(systemSettings.id, "global"))
+      .returning();
+    return settings;
   }
 
   // Plan operations
@@ -266,12 +523,12 @@ export class DatabaseStorage implements IStorage {
       {
         id: "starter",
         name: "Starter",
-        description: "Perfect for individual accountants just getting started",
+        description: "Perfect for small offices just getting started",
         monthlyLimit: 50,
-        price: "19.00",
+        price: "29.00",
         features: [
           "Up to 50 invoices per month",
-          "Unlimited clients",
+          "Unlimited buyers",
           "Basic dashboard",
           "Email support",
         ],
@@ -280,91 +537,172 @@ export class DatabaseStorage implements IStorage {
       {
         id: "professional",
         name: "Professional",
-        description: "For growing practices that need more capacity",
+        description: "For growing offices that need more capacity",
         monthlyLimit: 200,
-        price: "49.00",
+        price: "79.00",
         features: [
           "Up to 200 invoices per month",
-          "Unlimited clients",
+          "Unlimited buyers",
           "Advanced analytics",
           "Priority support",
           "Custom invoice templates",
+          "PDF export",
         ],
         isPopular: true,
       },
       {
         id: "enterprise",
         name: "Enterprise",
-        description: "For established firms with high volume needs",
+        description: "For established offices with high volume needs",
         monthlyLimit: -1,
-        price: "99.00",
+        price: "149.00",
         features: [
           "Unlimited invoices",
-          "Unlimited clients",
+          "Unlimited buyers",
           "Full analytics suite",
           "Dedicated support",
           "Custom integrations",
           "Team collaboration",
+          "API access",
         ],
         isPopular: false,
       },
     ]);
   }
 
-  // Dashboard stats
-  async getDashboardStats(userId: string): Promise<{
-    totalClients: number;
-    invoicesThisMonth: number;
-    totalRevenue: string;
-    pendingAmount: string;
-  }> {
-    // Total clients
-    const clientsResult = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(clients)
-      .where(eq(clients.userId, userId));
-
-    // Invoices this month
+  // Dashboard stats for Office
+  async getOfficeDashboardStats(officeId: string): Promise<DashboardStats> {
     const startOfMonth = new Date();
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);
 
+    // Total buyers
+    const buyersResult = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(buyers)
+      .where(eq(buyers.officeId, officeId));
+
+    // Total invoices
     const invoicesResult = await db
       .select({ count: sql<number>`count(*)` })
       .from(invoices)
+      .where(eq(invoices.officeId, officeId));
+
+    // Total sold (all invoices)
+    const soldResult = await db
+      .select({ total: sql<string>`COALESCE(SUM(total), 0)` })
+      .from(invoices)
+      .where(eq(invoices.officeId, officeId));
+
+    // Total received (paid invoices)
+    const receivedResult = await db
+      .select({ total: sql<string>`COALESCE(SUM(total), 0)` })
+      .from(invoices)
+      .where(and(eq(invoices.officeId, officeId), eq(invoices.status, "paid")));
+
+    // Total to receive (open + pending)
+    const toReceiveResult = await db
+      .select({ total: sql<string>`COALESCE(SUM(total), 0)` })
+      .from(invoices)
       .where(
         and(
-          eq(invoices.userId, userId),
-          gte(invoices.createdAt, startOfMonth)
+          eq(invoices.officeId, officeId),
+          or(eq(invoices.status, "open"), eq(invoices.status, "pending"))
         )
       );
 
-    // Total revenue (paid invoices)
-    const revenueResult = await db
-      .select({ total: sql<string>`COALESCE(SUM(amount), 0)` })
+    // Overdue amount
+    const overdueResult = await db
+      .select({ total: sql<string>`COALESCE(SUM(total), 0)` })
       .from(invoices)
-      .where(and(eq(invoices.userId, userId), eq(invoices.status, "paid")));
+      .where(and(eq(invoices.officeId, officeId), eq(invoices.status, "overdue")));
 
-    // Pending amount
-    const pendingResult = await db
-      .select({ total: sql<string>`COALESCE(SUM(amount), 0)` })
-      .from(invoices)
-      .where(and(eq(invoices.userId, userId), eq(invoices.status, "pending")));
+    const totalSold = parseFloat(soldResult[0]?.total || "0");
+    const totalReceived = parseFloat(receivedResult[0]?.total || "0");
+    const toReceive = parseFloat(toReceiveResult[0]?.total || "0");
+    const overdueAmount = parseFloat(overdueResult[0]?.total || "0");
+    
+    const defaultPercentage = totalSold > 0 ? (overdueAmount / totalSold) * 100 : 0;
 
-    const totalRevenue = parseFloat(revenueResult[0]?.total || "0");
-    const pendingAmount = parseFloat(pendingResult[0]?.total || "0");
+    const formatCurrency = (value: number) =>
+      `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     return {
-      totalClients: Number(clientsResult[0]?.count ?? 0),
-      invoicesThisMonth: Number(invoicesResult[0]?.count ?? 0),
-      totalRevenue: `$${totalRevenue.toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`,
-      pendingAmount: `$${pendingAmount.toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`,
+      totalBuyers: Number(buyersResult[0]?.count ?? 0),
+      totalInvoices: Number(invoicesResult[0]?.count ?? 0),
+      totalSold: formatCurrency(totalSold),
+      totalReceived: formatCurrency(totalReceived),
+      totalToReceive: formatCurrency(toReceive),
+      overdueAmount: formatCurrency(overdueAmount),
+      defaultPercentage: Math.round(defaultPercentage * 100) / 100,
+    };
+  }
+
+  // Dashboard stats for Super Admin
+  async getSuperAdminDashboardStats(): Promise<SuperAdminStats> {
+    // Total and active offices
+    const officesResult = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(offices);
+
+    const activeOfficesResult = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(offices)
+      .where(eq(offices.isActive, true));
+
+    // Total buyers
+    const buyersResult = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(buyers);
+
+    // Total invoices
+    const invoicesResult = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(invoices);
+
+    // Total sold
+    const soldResult = await db
+      .select({ total: sql<string>`COALESCE(SUM(total), 0)` })
+      .from(invoices);
+
+    // Total received
+    const receivedResult = await db
+      .select({ total: sql<string>`COALESCE(SUM(total), 0)` })
+      .from(invoices)
+      .where(eq(invoices.status, "paid"));
+
+    // Total to receive
+    const toReceiveResult = await db
+      .select({ total: sql<string>`COALESCE(SUM(total), 0)` })
+      .from(invoices)
+      .where(or(eq(invoices.status, "open"), eq(invoices.status, "pending")));
+
+    // Overdue amount
+    const overdueResult = await db
+      .select({ total: sql<string>`COALESCE(SUM(total), 0)` })
+      .from(invoices)
+      .where(eq(invoices.status, "overdue"));
+
+    const totalSold = parseFloat(soldResult[0]?.total || "0");
+    const totalReceived = parseFloat(receivedResult[0]?.total || "0");
+    const toReceive = parseFloat(toReceiveResult[0]?.total || "0");
+    const overdueAmount = parseFloat(overdueResult[0]?.total || "0");
+    
+    const defaultPercentage = totalSold > 0 ? (overdueAmount / totalSold) * 100 : 0;
+
+    const formatCurrency = (value: number) =>
+      `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    return {
+      totalOffices: Number(officesResult[0]?.count ?? 0),
+      activeOffices: Number(activeOfficesResult[0]?.count ?? 0),
+      totalBuyers: Number(buyersResult[0]?.count ?? 0),
+      totalInvoices: Number(invoicesResult[0]?.count ?? 0),
+      totalSold: formatCurrency(totalSold),
+      totalReceived: formatCurrency(totalReceived),
+      totalToReceive: formatCurrency(toReceive),
+      overdueAmount: formatCurrency(overdueAmount),
+      defaultPercentage: Math.round(defaultPercentage * 100) / 100,
     };
   }
 }

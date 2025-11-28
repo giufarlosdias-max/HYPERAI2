@@ -27,12 +27,15 @@ export const sessions = pgTable(
 
 // User storage table.
 // (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+// Extended with role for multi-tenant support
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  role: varchar("role").default("office"), // 'superadmin' or 'office'
+  officeId: varchar("office_id"), // Links to office if role is 'office'
   planId: varchar("plan_id").default("starter"),
   invoicesUsedThisMonth: integer("invoices_used_this_month").default(0),
   billingCycleStart: timestamp("billing_cycle_start").defaultNow(),
@@ -40,9 +43,11 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const usersRelations = relations(users, ({ many }) => ({
-  clients: many(clients),
-  invoices: many(invoices),
+export const usersRelations = relations(users, ({ one }) => ({
+  office: one(offices, {
+    fields: [users.officeId],
+    references: [offices.id],
+  }),
 }));
 
 export type UpsertUser = typeof users.$inferInsert;
@@ -63,7 +68,206 @@ export const insertPlanSchema = createInsertSchema(plans).omit({ id: true });
 export type InsertPlan = z.infer<typeof insertPlanSchema>;
 export type Plan = typeof plans.$inferSelect;
 
-// Clients table
+// Offices table - Represents the clients of the Super Admin
+export const offices = pgTable("offices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  email: varchar("email").notNull(),
+  phone: varchar("phone"),
+  address: text("address"),
+  logo: varchar("logo"), // URL to logo image
+  planId: varchar("plan_id").default("starter"),
+  monthlyInvoiceLimit: integer("monthly_invoice_limit").default(50),
+  invoicesUsedThisMonth: integer("invoices_used_this_month").default(0),
+  billingCycleStart: timestamp("billing_cycle_start").defaultNow(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const officesRelations = relations(offices, ({ many, one }) => ({
+  buyers: many(buyers),
+  invoices: many(invoices),
+  users: many(users),
+  settings: one(officeSettings),
+}));
+
+export const insertOfficeSchema = createInsertSchema(offices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertOffice = z.infer<typeof insertOfficeSchema>;
+export type Office = typeof offices.$inferSelect;
+
+// Buyers table - Clients of each Office
+export const buyers = pgTable("buyers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  officeId: varchar("office_id").notNull().references(() => offices.id, { onDelete: "cascade" }),
+  name: varchar("name").notNull(),
+  email: varchar("email"),
+  phone: varchar("phone"),
+  company: varchar("company"),
+  address: text("address"),
+  status: varchar("status").default("active"), // active, inactive
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const buyersRelations = relations(buyers, ({ one, many }) => ({
+  office: one(offices, {
+    fields: [buyers.officeId],
+    references: [offices.id],
+  }),
+  invoices: many(invoices),
+}));
+
+export const insertBuyerSchema = createInsertSchema(buyers).omit({
+  id: true,
+  officeId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertBuyer = z.infer<typeof insertBuyerSchema>;
+export type Buyer = typeof buyers.$inferSelect;
+
+// Invoices table - Extended with office/buyer relationships and line items
+export const invoices = pgTable("invoices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  officeId: varchar("office_id").notNull().references(() => offices.id, { onDelete: "cascade" }),
+  buyerId: varchar("buyer_id").notNull().references(() => buyers.id, { onDelete: "cascade" }),
+  invoiceNumber: varchar("invoice_number").notNull(),
+  status: varchar("status").notNull().default("open"), // open, pending, overdue, paid
+  issueDate: timestamp("issue_date").defaultNow(),
+  dueDate: timestamp("due_date"),
+  subtotal: decimal("subtotal", { precision: 12, scale: 2 }).default("0"),
+  tax: decimal("tax", { precision: 12, scale: 2 }).default("0"),
+  total: decimal("total", { precision: 12, scale: 2 }).notNull(),
+  notes: text("notes"),
+  pdfUrl: varchar("pdf_url"),
+  sentAt: timestamp("sent_at"),
+  paidAt: timestamp("paid_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const invoicesRelations = relations(invoices, ({ one, many }) => ({
+  office: one(offices, {
+    fields: [invoices.officeId],
+    references: [offices.id],
+  }),
+  buyer: one(buyers, {
+    fields: [invoices.buyerId],
+    references: [buyers.id],
+  }),
+  items: many(invoiceItems),
+}));
+
+export const insertInvoiceSchema = createInsertSchema(invoices).omit({
+  id: true,
+  officeId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
+export type Invoice = typeof invoices.$inferSelect;
+
+// Invoice Items table - Line items for each invoice
+export const invoiceItems = pgTable("invoice_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  invoiceId: varchar("invoice_id").notNull().references(() => invoices.id, { onDelete: "cascade" }),
+  description: varchar("description").notNull(),
+  quantity: decimal("quantity", { precision: 10, scale: 2 }).notNull(),
+  unitPrice: decimal("unit_price", { precision: 12, scale: 2 }).notNull(),
+  total: decimal("total", { precision: 12, scale: 2 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const invoiceItemsRelations = relations(invoiceItems, ({ one }) => ({
+  invoice: one(invoices, {
+    fields: [invoiceItems.invoiceId],
+    references: [invoices.id],
+  }),
+}));
+
+export const insertInvoiceItemSchema = createInsertSchema(invoiceItems).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertInvoiceItem = z.infer<typeof insertInvoiceItemSchema>;
+export type InvoiceItem = typeof invoiceItems.$inferSelect;
+
+// Reports table - Generated reports history
+export const reports = pgTable("reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  ownerId: varchar("owner_id").notNull(), // Can be office_id or 'superadmin'
+  ownerType: varchar("owner_type").notNull(), // 'office' or 'superadmin'
+  type: varchar("type").notNull(), // 'sales', 'receivables', 'overdue', 'monthly'
+  period: varchar("period").notNull(), // e.g., '2025-01', '2025-Q1'
+  title: varchar("title").notNull(),
+  fileUrl: varchar("file_url"),
+  status: varchar("status").default("generated"), // 'generating', 'generated', 'failed'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertReportSchema = createInsertSchema(reports).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertReport = z.infer<typeof insertReportSchema>;
+export type Report = typeof reports.$inferSelect;
+
+// Office Settings table - Configuration for each office
+export const officeSettings = pgTable("office_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  officeId: varchar("office_id").notNull().unique().references(() => offices.id, { onDelete: "cascade" }),
+  contactEmail: varchar("contact_email"),
+  contactPhone: varchar("contact_phone"),
+  businessAddress: text("business_address"),
+  taxId: varchar("tax_id"),
+  invoicePrefix: varchar("invoice_prefix").default("INV"),
+  invoiceNextNumber: integer("invoice_next_number").default(1),
+  paymentTerms: text("payment_terms"),
+  footerText: text("footer_text"),
+  primaryColor: varchar("primary_color").default("#3b82f6"),
+  ga4MeasurementId: varchar("ga4_measurement_id"), // Google Analytics 4 ID
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const officeSettingsRelations = relations(officeSettings, ({ one }) => ({
+  office: one(offices, {
+    fields: [officeSettings.officeId],
+    references: [offices.id],
+  }),
+}));
+
+export const insertOfficeSettingsSchema = createInsertSchema(officeSettings).omit({
+  id: true,
+  updatedAt: true,
+});
+export type InsertOfficeSettings = z.infer<typeof insertOfficeSettingsSchema>;
+export type OfficeSettings = typeof officeSettings.$inferSelect;
+
+// System Settings table - Global settings (for Super Admin)
+export const systemSettings = pgTable("system_settings", {
+  id: varchar("id").primaryKey().default("global"),
+  ga4MeasurementId: varchar("ga4_measurement_id"),
+  emailNotificationsEnabled: boolean("email_notifications_enabled").default(true),
+  reminderDaysBefore: integer("reminder_days_before").default(1),
+  overdueGraceDays: integer("overdue_grace_days").default(1),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omit({
+  id: true,
+  updatedAt: true,
+});
+export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;
+export type SystemSettings = typeof systemSettings.$inferSelect;
+
+// Legacy support: Keep clients table for backward compatibility
+// This will be deprecated in favor of buyers
 export const clients = pgTable("clients", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -77,12 +281,11 @@ export const clients = pgTable("clients", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const clientsRelations = relations(clients, ({ one, many }) => ({
+export const clientsRelations = relations(clients, ({ one }) => ({
   user: one(users, {
     fields: [clients.userId],
     references: [users.id],
   }),
-  invoices: many(invoices),
 }));
 
 export const insertClientSchema = createInsertSchema(clients).omit({
@@ -94,40 +297,23 @@ export const insertClientSchema = createInsertSchema(clients).omit({
 export type InsertClient = z.infer<typeof insertClientSchema>;
 export type Client = typeof clients.$inferSelect;
 
-// Invoices table
-export const invoices = pgTable("invoices", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  clientId: varchar("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
-  invoiceNumber: varchar("invoice_number").notNull(),
-  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
-  status: varchar("status").notNull().default("pending"), // pending, paid, overdue
-  issueDate: timestamp("issue_date").defaultNow(),
-  dueDate: timestamp("due_date"),
-  description: text("description"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-export const invoicesRelations = relations(invoices, ({ one }) => ({
-  user: one(users, {
-    fields: [invoices.userId],
-    references: [users.id],
-  }),
-  client: one(clients, {
-    fields: [invoices.clientId],
-    references: [clients.id],
-  }),
-}));
-
-export const insertInvoiceSchema = createInsertSchema(invoices).omit({
-  id: true,
-  userId: true,
-  createdAt: true,
-  updatedAt: true,
-});
-export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
-export type Invoice = typeof invoices.$inferSelect;
-
 // Extended types for frontend
-export type InvoiceWithClient = Invoice & { client: Client };
+export type InvoiceWithBuyer = Invoice & { buyer: Buyer };
+export type InvoiceWithDetails = Invoice & { buyer: Buyer; items: InvoiceItem[] };
+export type OfficeWithSettings = Office & { settings?: OfficeSettings };
+
+// Dashboard stats types
+export interface DashboardStats {
+  totalBuyers: number;
+  totalInvoices: number;
+  totalSold: string;
+  totalReceived: string;
+  totalToReceive: string;
+  overdueAmount: string;
+  defaultPercentage: number;
+}
+
+export interface SuperAdminStats extends DashboardStats {
+  totalOffices: number;
+  activeOffices: number;
+}
