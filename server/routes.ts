@@ -534,7 +534,7 @@ export async function registerRoutes(
       // Increment invoice count
       await storage.incrementOfficeInvoiceCount(req.officeId);
 
-      // Check if approaching plan limit and send warning
+      // Check if approaching plan limit and send WhatsApp warning
       if (plan && plan.monthlyLimit !== -1) {
         const newUsage = (office.invoicesUsedThisMonth || 0) + 1;
         const usagePercentage = (newUsage / plan.monthlyLimit) * 100;
@@ -542,16 +542,29 @@ export async function registerRoutes(
         // Send warning at 80% and 90% usage thresholds
         if (usagePercentage >= 80 && usagePercentage < 95) {
           const user = await storage.getUser(req.user.claims.sub);
+          const systemSettings = await storage.getSystemSettings();
           if (user) {
-            const { sendPlanLimitWarning } = await import("./emailService");
+            const { sendPlanLimitWarning } = await import("./whatsappService");
             await sendPlanLimitWarning({
               user,
               currentUsage: newUsage,
               limit: plan.monthlyLimit,
               plan,
+              adminPhone: systemSettings?.adminPhone || undefined,
             });
           }
         }
+      }
+
+      // Send WhatsApp notification for new invoice
+      const buyer = await storage.getBuyer(invoice.buyerId!, req.officeId);
+      if (buyer) {
+        const { sendInvoiceCreatedNotification } = await import("./whatsappService");
+        await sendInvoiceCreatedNotification({
+          invoice,
+          buyer,
+          office,
+        });
       }
 
       res.status(201).json(invoice);
@@ -608,6 +621,20 @@ export async function registerRoutes(
             total: (parseFloat(item.quantity) * parseFloat(item.unitPrice)).toString(),
           };
           await storage.createInvoiceItem(itemData);
+        }
+      }
+
+      // Send WhatsApp notification when invoice is marked as paid
+      if (req.body.status === "paid" && currentInvoice?.status !== "paid" && invoice.buyerId) {
+        const buyer = await storage.getBuyer(invoice.buyerId, req.officeId);
+        const office = await storage.getOffice(req.officeId);
+        if (buyer && office) {
+          const { sendInvoicePaidConfirmation } = await import("./whatsappService");
+          await sendInvoicePaidConfirmation({
+            invoice,
+            buyer,
+            office,
+          });
         }
       }
 
@@ -954,22 +981,23 @@ export async function registerRoutes(
   });
 
   // =====================================
-  // EMAIL NOTIFICATIONS
+  // WHATSAPP NOTIFICATIONS
   // =====================================
   
   app.get("/api/notifications/status", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
-      const { getEmailServiceStatus } = await import("./emailService");
-      const status = getEmailServiceStatus();
+      const { getWhatsAppServiceStatus } = await import("./whatsappService");
+      const status = getWhatsAppServiceStatus();
       
       const settings = await storage.getSystemSettings();
       
       res.json({
         ...status,
         reminderSettings: {
-          enabled: settings?.emailNotificationsEnabled ?? true,
+          enabled: settings?.whatsappNotificationsEnabled ?? true,
           daysBefore: settings?.reminderDaysBefore ?? 3,
           overdueGraceDays: settings?.overdueGraceDays ?? 1,
+          adminPhone: settings?.adminPhone ?? "",
         }
       });
     } catch (error) {
@@ -996,8 +1024,8 @@ export async function registerRoutes(
       }
       
       const buyer = await storage.getBuyer(invoice.buyerId, req.officeId);
-      if (!buyer || !buyer.email) {
-        return res.status(400).json({ message: "Buyer has no email address" });
+      if (!buyer || !buyer.phone) {
+        return res.status(400).json({ message: "Comprador não possui telefone cadastrado" });
       }
       
       const office = await storage.getOffice(req.officeId);
@@ -1013,17 +1041,18 @@ export async function registerRoutes(
         ? Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
         : 0;
       
-      const { sendInvoiceReminder, sendOverdueNotification } = await import("./emailService");
+      const { sendInvoiceReminder, sendOverdueNotification } = await import("./whatsappService");
       
+      let success = false;
       if (daysUntilDue < 0) {
-        await sendOverdueNotification({
+        success = await sendOverdueNotification({
           invoice,
           buyer,
           office,
           daysOverdue: Math.abs(daysUntilDue),
         });
       } else {
-        await sendInvoiceReminder({
+        success = await sendInvoiceReminder({
           invoice,
           buyer,
           office,
@@ -1032,14 +1061,41 @@ export async function registerRoutes(
         });
       }
       
-      res.json({ 
-        message: "Reminder sent successfully",
-        type: daysUntilDue < 0 ? "overdue" : "reminder",
-        daysUntilDue,
-      });
+      if (success) {
+        res.json({ 
+          message: "Lembrete enviado via WhatsApp com sucesso!",
+          type: daysUntilDue < 0 ? "overdue" : "reminder",
+          daysUntilDue,
+        });
+      } else {
+        res.status(500).json({ message: "Falha ao enviar mensagem WhatsApp" });
+      }
     } catch (error) {
       console.error("Error sending reminder:", error);
       res.status(500).json({ message: "Failed to send reminder" });
+    }
+  });
+
+  // Send test WhatsApp message
+  app.post("/api/notifications/test-whatsapp", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const settings = await storage.getSystemSettings();
+      const adminPhone = settings?.adminPhone || "38988289588";
+      
+      const { sendTestMessage } = await import("./whatsappService");
+      const success = await sendTestMessage(adminPhone);
+      
+      if (success) {
+        res.json({ 
+          message: "Mensagem de teste enviada com sucesso!",
+          phone: adminPhone,
+        });
+      } else {
+        res.status(500).json({ message: "Falha ao enviar mensagem de teste" });
+      }
+    } catch (error) {
+      console.error("Error sending test message:", error);
+      res.status(500).json({ message: "Failed to send test message" });
     }
   });
 
