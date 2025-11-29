@@ -7,6 +7,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { RoleGuard } from "@/components/role-guard";
+import { PWAInstallPrompt } from "@/components/pwa-install";
 import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/landing";
 import LoginPage from "@/pages/login";
@@ -150,6 +151,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
+        <PWAInstallPrompt />
         <Router />
       </TooltipProvider>
     </QueryClientProvider>

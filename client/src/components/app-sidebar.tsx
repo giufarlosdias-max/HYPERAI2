@@ -9,6 +9,8 @@ import {
   Shield,
   Package,
   CreditCard,
+  Download,
+  Smartphone,
 } from "lucide-react";
 import {
   Sidebar,
@@ -154,6 +156,31 @@ export function AppSidebar() {
             </SidebarGroupContent>
           </SidebarGroup>
         )}
+        
+        <SidebarGroup>
+          <SidebarGroupLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Aplicativo
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <div className="px-2">
+              <Button
+                variant="outline"
+                className="w-full justify-start gap-2"
+                onClick={() => {
+                  if ('BeforeInstallPromptEvent' in window || /iPad|iPhone|iPod/.test(navigator.userAgent)) {
+                    const event = new CustomEvent('show-pwa-install');
+                    window.dispatchEvent(event);
+                  }
+                }}
+                data-testid="button-download-app-sidebar"
+              >
+                <Download className="h-4 w-4" />
+                <span>Baixar APP</span>
+                <Smartphone className="h-3 w-3 ml-auto text-muted-foreground" />
+              </Button>
+            </div>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="p-4 border-t">
         <div className="flex items-center gap-3">
