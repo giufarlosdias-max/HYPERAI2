@@ -20,15 +20,18 @@ Construido com React, TypeScript, Express e PostgreSQL.
 - Plataforma SaaS multi-tenant
 - Sistema de planos com periodicidades flexiveis (mensal, trimestral, semestral, anual)
 - Gestao de assinaturas com bloqueio/desbloqueio automatico
+- Escritorios e Assinaturas unificados - escritorio so existe com assinatura ativa
 - Autenticacao local com email/senha (bcrypt)
+- Rate limiting de seguranca (5 tentativas por 15 minutos em todas as rotas de login)
 - Banco de dados PostgreSQL com Drizzle ORM
 - Geracao de PDF de faturas com PDFKit
 - Notificacoes WhatsApp via Z-API
 - Bot WhatsApp com comandos automatizados
-- PWA instalavel no Android/iOS
+- PWA instalavel no Android/iOS (manifest.json, service worker, push notifications)
 - Gateway Stripe para pagamentos
 - Interface em Portugues Brasileiro
 - Graficos de vendas com Recharts
+- Header com logo HYPERAI centralizada
 
 ## Acesso
 
