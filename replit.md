@@ -42,6 +42,8 @@ Construído com React, TypeScript, Express e PostgreSQL.
 - `/minhas-faturas` - Faturas pessoais do admin
 - `/grafico` - Gráfico de desenvolvimento detalhado
 - `/login` - Autenticação local
+- `/office-login` - Login exclusivo para escritórios
+- `/office-panel` - Painel do escritório (clientes, faturas)
 
 ### Backend (server/)
 - **Express.js** com TypeScript
@@ -108,6 +110,19 @@ Construído com React, TypeScript, Express e PostgreSQL.
 - `POST /api/offices` - Cria escritório (hash senha automático)
 - `PATCH /api/offices/:id` - Atualiza escritório
 - `DELETE /api/offices/:id` - Remove escritório
+- `POST /api/offices/:id/enter` - Super Admin entra no escritório (personificação)
+- `POST /api/offices/exit` - Sai da personificação e volta ao painel admin
+
+### Painel do Escritório
+- `POST /api/office/login` - Login do escritório (email/senha)
+- `GET /api/office/me` - Dados do escritório atual
+- `GET /api/buyers` - Lista clientes do escritório
+- `POST /api/buyers` - Cria cliente
+- `PATCH /api/buyers/:id` - Atualiza cliente
+- `DELETE /api/buyers/:id` - Remove cliente
+- `GET /api/invoices` - Lista faturas do escritório
+- `POST /api/invoices` - Cria fatura
+- `GET /api/dashboard/office-stats` - Estatísticas do escritório
 
 ### Faturas do Admin
 - `GET /api/admin-invoices` - Lista faturas
@@ -152,6 +167,10 @@ Construído com React, TypeScript, Express e PostgreSQL.
 - Interface em Português Brasileiro
 
 ## Mudanças Recentes
+- **Sistema de Escritórios Virtuais** - Login independente para cada escritório
+- **Botão ABRIR** na lista de escritórios - Super Admin entra em qualquer escritório sem senha
+- **Painel do Escritório** - Gerenciamento de clientes e faturas por escritório
+- **Personificação de Escritórios** - Super Admin visualiza escritório como se fosse proprietário
 - **Sistema simplificado para Super Admin apenas**
 - **3 telas principais**: Escritórios, Minhas Faturas, Gráfico
 - **Campos de proprietário adicionados ao offices**: ownerName, ownerDocument, ownerWhatsapp
@@ -171,3 +190,5 @@ Construído com React, TypeScript, Express e PostgreSQL.
 - `client/src/pages/admin-invoices.tsx` - Página de faturas
 - `client/src/pages/sales-chart.tsx` - Página de gráficos
 - `client/src/pages/admin-dashboard.tsx` - Dashboard principal
+- `client/src/pages/office-login.tsx` - Login do escritório
+- `client/src/pages/office-panel.tsx` - Painel do escritório
