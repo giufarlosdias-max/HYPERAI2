@@ -26,6 +26,11 @@ export function RoleGuard({
     );
   }
 
+  // Super Admin tem acesso TOTAL a todas as rotas protegidas
+  if (isSuperAdmin) {
+    return <>{children}</>;
+  }
+
   if (allowAny) {
     const hasAccess = allowAny.some((role) => {
       if (role === "super_admin") return isSuperAdmin;

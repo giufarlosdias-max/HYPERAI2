@@ -43,6 +43,16 @@ const superAdminMenuItems = [
     icon: Building2,
   },
   {
+    title: "Compradores",
+    url: "/buyers",
+    icon: Users,
+  },
+  {
+    title: "Clientes",
+    url: "/clients",
+    icon: Users,
+  },
+  {
     title: "Todas as Faturas",
     url: "/invoices",
     icon: FileText,
