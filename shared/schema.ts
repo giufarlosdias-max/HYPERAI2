@@ -70,11 +70,15 @@ export const insertPlanSchema = createInsertSchema(plans).omit({ id: true });
 export type InsertPlan = z.infer<typeof insertPlanSchema>;
 export type Plan = typeof plans.$inferSelect;
 
-// Offices table - Represents the clients of the Super Admin
+// Offices table - Represents the clients of the Super Admin (virtual offices)
 export const offices = pgTable("offices", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  name: varchar("name").notNull(),
+  name: varchar("name").notNull(), // Office name
+  ownerName: varchar("owner_name"), // Owner's full name
+  ownerDocument: varchar("owner_document"), // CPF or CNPJ
+  ownerWhatsapp: varchar("owner_whatsapp"), // WhatsApp phone
   email: varchar("email").notNull(),
+  password: varchar("password"), // Password for office owner login
   phone: varchar("phone"),
   address: text("address"),
   logo: varchar("logo"), // URL to logo image
@@ -294,6 +298,36 @@ export const insertWebhookLogSchema = createInsertSchema(webhookLogs).omit({
 });
 export type InsertWebhookLog = z.infer<typeof insertWebhookLogSchema>;
 export type WebhookLog = typeof webhookLogs.$inferSelect;
+
+// Admin Invoices table - Personal invoices for Super Admin
+export const adminInvoices = pgTable("admin_invoices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  invoiceNumber: varchar("invoice_number").notNull(),
+  clientName: varchar("client_name").notNull(),
+  clientCpf: varchar("client_cpf"),
+  clientWhatsapp: varchar("client_whatsapp"),
+  clientAddress: text("client_address"),
+  productName: varchar("product_name").notNull(),
+  quantity: integer("quantity").notNull().default(1),
+  unitPrice: decimal("unit_price", { precision: 12, scale: 2 }).notNull(),
+  total: decimal("total", { precision: 12, scale: 2 }).notNull(),
+  installments: integer("installments").default(1),
+  status: varchar("status").notNull().default("open"), // open, paid, overdue, cancelled
+  dueDate: timestamp("due_date"),
+  pdfUrl: varchar("pdf_url"),
+  sentAt: timestamp("sent_at"),
+  paidAt: timestamp("paid_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertAdminInvoiceSchema = createInsertSchema(adminInvoices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertAdminInvoice = z.infer<typeof insertAdminInvoiceSchema>;
+export type AdminInvoice = typeof adminInvoices.$inferSelect;
 
 // Client Users table - Users that belong to specific clients/offices
 // Allows each client to have their own login credentials

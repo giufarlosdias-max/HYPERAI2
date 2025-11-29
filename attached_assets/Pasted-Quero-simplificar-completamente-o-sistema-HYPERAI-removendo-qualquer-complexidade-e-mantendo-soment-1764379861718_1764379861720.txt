@@ -1,0 +1,93 @@
+Quero simplificar completamente o sistema HYPERAI, removendo qualquer complexidade e mantendo somente as funções essenciais. A partir de agora, o painel do SUPER ADMIN deve conter apenas:
+
+==================================
+TELA 1 — ESCRITÓRIOS
+==================================
+Objetivo: cadastrar donos de escritórios virtuais.
+
+Criar CRUD com os campos:
+- Nome do dono
+- CPF/CNPJ
+- Telefone WhatsApp
+- Email
+- Senha
+- Nome do escritório
+
+Cada escritório deve gerar um usuário que acessa somente seu próprio painel.
+Remover todas as entidades e fluxos antigos relacionados a clientes, compradores ou planos.
+
+==================================
+TELA 2 — TODAS AS MINHAS FATURAS
+==================================
+Esta tela é do SUPER ADMIN somente para controlar suas vendas pessoais.
+
+Criar CRUD com os campos:
+
+- Nome do cliente final
+- CPF
+- Telefone WhatsApp
+- Endereço
+- Produto vendido
+- Quantidade
+- Preço unitário
+- Total automático (quantidade × preço unitário)
+- Quantidade de parcelas
+- Status: Aberto / Pago / Vencido / Cancelado
+- Data de vencimento
+
+AÇÕES OBRIGATÓRIAS:
+
+1) *Gerar PDF*
+   Criar nota de venda no padrão brasileiro com todos os dados
+
+2) *Salvar + Enviar*
+   - Salva ou atualiza a fatura
+   - Gera um novo PDF atualizado
+   - Envia automaticamente no WhatsApp do cliente usando a Z-API existente
+   - Texto da mensagem:
+     "Sua Nota de Venda foi gerada/atualizada. Segue o documento."
+
+3) *Atualizações automáticas*
+   - Sempre que uma fatura for editada e o usuário clicar em Salvar + Enviar, enviar o PDF atualizado no WhatsApp do cliente automaticamente
+
+==================================
+TELA 3 — GRÁFICO DE DESENVOLVIMENTO
+==================================
+Adicionar um gráfico no painel principal do SUPER ADMIN, no centro da tela.
+
+Requisitos:
+
+- Gráfico de barras ou linha (escolha a opção mais clara)
+- Dados obtidos das faturas emitidas pelo SUPER ADMIN
+- Mostrar total vendido por mês
+- Atualizar automaticamente ao adicionar, alterar ou excluir faturas
+- Legenda:
+  "Desenvolvimento Mensal de Vendas"
+- Não usar dados de escritórios, apenas do SUPER ADMIN
+- Cores sóbrias e visual profissional
+
+==================================
+REGRAS GERAIS
+==================================
+- Remover todos os menus que não sejam:
+  "Escritórios", "Minhas Faturas" e "Gráfico"
+- Interface 100% em português
+- Não remover o super_admin
+- Não alterar integração WhatsApp já configurada
+- Painel simples, direto e usável por qualquer pessoa
+
+==================================
+ENTREGÁVEIS AO FINAL
+==================================
+✔ Painel com apenas 3 opções:
+   - Escritórios
+   - Minhas Faturas
+   - Gráfico de Desenvolvimento
+✔ Cadastro de escritórios funcionando
+✔ Emissão de faturas pessoais
+✔ PDF gerado automaticamente
+✔ Botão "Salvar + Enviar" funcional via WhatsApp
+✔ Gráfico mostrando evolução de vendas
+✔ Sistema limpo, objetivo e pronto para uso comercial
+
+INICIAR EXECUÇÃO AGORA.
