@@ -11,6 +11,7 @@ import {
   systemSettings,
   webhookLogs,
   clientUsers,
+  adminInvoices,
   type User,
   type UpsertUser,
   type Client,
@@ -37,6 +38,8 @@ import {
   type SuperAdminStats,
   type ClientUser,
   type InsertClientUser,
+  type AdminInvoice,
+  type InsertAdminInvoice,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql, gte, or, ne } from "drizzle-orm";
@@ -127,6 +130,15 @@ export interface IStorage {
   updateClientUser(id: string, clientUser: Partial<InsertClientUser>): Promise<ClientUser | undefined>;
   deleteClientUser(id: string): Promise<boolean>;
   updateClientUserLastLogin(id: string): Promise<void>;
+
+  // Admin Invoices operations (Super Admin's personal invoices)
+  getAdminInvoices(): Promise<AdminInvoice[]>;
+  getAdminInvoice(id: string): Promise<AdminInvoice | undefined>;
+  createAdminInvoice(invoice: InsertAdminInvoice): Promise<AdminInvoice>;
+  updateAdminInvoice(id: string, invoice: Partial<InsertAdminInvoice>): Promise<AdminInvoice | undefined>;
+  deleteAdminInvoice(id: string): Promise<boolean>;
+  getNextAdminInvoiceNumber(): Promise<string>;
+  getAdminInvoicesMonthlySales(): Promise<{ month: string; total: number }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -857,6 +869,85 @@ export class DatabaseStorage implements IStorage {
       .update(clientUsers)
       .set({ lastLoginAt: new Date(), updatedAt: new Date() })
       .where(eq(clientUsers.id, id));
+  }
+
+  // Admin Invoices operations
+  async getAdminInvoices(): Promise<AdminInvoice[]> {
+    return await db
+      .select()
+      .from(adminInvoices)
+      .orderBy(desc(adminInvoices.createdAt));
+  }
+
+  async getAdminInvoice(id: string): Promise<AdminInvoice | undefined> {
+    const [invoice] = await db
+      .select()
+      .from(adminInvoices)
+      .where(eq(adminInvoices.id, id));
+    return invoice;
+  }
+
+  async createAdminInvoice(invoiceData: InsertAdminInvoice): Promise<AdminInvoice> {
+    const [invoice] = await db
+      .insert(adminInvoices)
+      .values(invoiceData)
+      .returning();
+    return invoice;
+  }
+
+  async updateAdminInvoice(id: string, invoiceData: Partial<InsertAdminInvoice>): Promise<AdminInvoice | undefined> {
+    const [invoice] = await db
+      .update(adminInvoices)
+      .set({ ...invoiceData, updatedAt: new Date() })
+      .where(eq(adminInvoices.id, id))
+      .returning();
+    return invoice;
+  }
+
+  async deleteAdminInvoice(id: string): Promise<boolean> {
+    const result = await db
+      .delete(adminInvoices)
+      .where(eq(adminInvoices.id, id))
+      .returning();
+    return result.length > 0;
+  }
+
+  async getNextAdminInvoiceNumber(): Promise<string> {
+    const year = new Date().getFullYear();
+    const month = String(new Date().getMonth() + 1).padStart(2, '0');
+    
+    const [lastInvoice] = await db
+      .select()
+      .from(adminInvoices)
+      .orderBy(desc(adminInvoices.createdAt))
+      .limit(1);
+
+    let sequence = 1;
+    if (lastInvoice && lastInvoice.invoiceNumber) {
+      const parts = lastInvoice.invoiceNumber.split('-');
+      if (parts.length === 3) {
+        sequence = parseInt(parts[2], 10) + 1;
+      }
+    }
+
+    return `ADM-${year}${month}-${String(sequence).padStart(4, '0')}`;
+  }
+
+  async getAdminInvoicesMonthlySales(): Promise<{ month: string; total: number }[]> {
+    const result = await db.execute(sql`
+      SELECT 
+        TO_CHAR(created_at, 'YYYY-MM') as month,
+        COALESCE(SUM(total::numeric), 0) as total
+      FROM admin_invoices
+      WHERE created_at >= NOW() - INTERVAL '12 months'
+      GROUP BY TO_CHAR(created_at, 'YYYY-MM')
+      ORDER BY month ASC
+    `);
+    
+    return (result.rows || []).map((row: any) => ({
+      month: row.month,
+      total: parseFloat(row.total) || 0,
+    }));
   }
 }
 
