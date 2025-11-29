@@ -48,6 +48,7 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
   - Office Dashboard (office users)
   - Legacy Dashboard (legacy users)
   - Offices management (super admin)
+  - Client Users management - `/offices/:officeId/users` (super admin)
   - Buyers management (office users)
   - Clients management (legacy users)
   - Invoices management (role-specific views)
@@ -69,6 +70,7 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 - `offices` - Client organizations managed by super admin
 - `buyers` - Clients of each office
 - `clients` - Legacy client records (backward compatibility)
+- `client_users` - Office-scoped client users with local auth (name, email, password, role, isActive, lastLoginAt)
 - `invoices` - Invoice records linked to buyers/clients
 - `invoice_items` - Line items for invoices
 - `office_settings` - Per-office configuration (includes logoUrl, primaryColor, footerText)
@@ -116,6 +118,12 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
     - Configurable via Settings (Super Admin)
     - Forwards events to Make.com for external automation
     - All webhook events logged in webhook_logs table
+16. **Gerenciamento de Usuários do Cliente**: 
+    - Super Admin pode gerenciar usuários de cada escritório via `/offices/:officeId/users`
+    - CRUD completo para usuários do cliente (criar, editar, resetar senha, ativar/desativar, excluir)
+    - Dois papéis: client_admin (Administrador) e client_user (Usuário)
+    - Login exclusivo via `/api/auth/login-client`
+    - Rastreamento de último login e status de ativação
 
 ## Component Structure
 
@@ -156,6 +164,16 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 - `GET /api/notifications/status` - Status do serviço WhatsApp (Z-API)
 - `POST /api/notifications/send-reminder` - Enviar lembrete de pagamento via WhatsApp
 - `POST /api/notifications/test-whatsapp` - Testar conexão WhatsApp (Super Admin)
+
+### Usuários do Cliente (Client Users)
+- `GET /api/client-users?officeId=X` - Lista usuários de um escritório (Super Admin ou Office User)
+- `GET /api/client-users/:id?officeId=X` - Busca usuário específico
+- `POST /api/client-users?officeId=X` - Cria novo usuário do cliente
+- `PATCH /api/client-users/:id?officeId=X` - Atualiza usuário do cliente
+- `POST /api/client-users/:id/reset-password?officeId=X` - Reseta senha do usuário
+- `DELETE /api/client-users/:id?officeId=X` - Remove usuário do cliente
+- `POST /api/auth/login-client` - Login exclusivo para usuários do cliente (email/senha)
+- `GET /api/auth/client-me` - Dados do usuário do cliente autenticado
 
 ### Webhooks
 - `POST /webhook/invoice-created` - Receive invoice created events (payload: eventType, invoiceId, buyerName, buyerPhone, total, dueDate, status)

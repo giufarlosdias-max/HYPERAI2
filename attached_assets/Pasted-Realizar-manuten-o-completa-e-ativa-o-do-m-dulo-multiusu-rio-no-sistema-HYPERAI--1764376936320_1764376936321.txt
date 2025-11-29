@@ -1,0 +1,89 @@
+Realizar manutenção completa e ativação do módulo multiusuário no sistema HYPERAI.
+
+=========================
+FASE 1 — CORREÇÃO DO SISTEMA
+=========================
+
+1) Corrigir navegação interna:
+   - Validar e ajustar rotas protegidas do painel
+   - Garantir acesso aos caminhos:
+     /dashboard, /clients, /offices, /invoices, /reports, /settings
+   - Garantir que o super_admin tenha permissão TOTAL
+
+2) Restaurar e validar o SuperAdmin:
+   Email: giufarlosdias@hotmail.com
+   Senha: Hyperai@123
+   Role: super_admin
+   - Se existir, resetar senha
+   - Se não existir, recriar
+
+3) Limpar todos os dados de teste:
+   - Remover Clientes, Escritórios, Compradores, Usuários comuns e Faturas de teste
+   - NÃO apagar super_admin
+
+4) Validar APIs:
+   - Garantir que endpoints não retornem 401 ou 500
+   - Todas as rotas devem responder com HTTP 200 ao super_admin
+
+=========================
+FASE 2 — MÓDULO DE USUÁRIOS POR CLIENTE
+=========================
+
+Objetivo: permitir que cada CLIENTE tenha seu próprio login independente de super_admin.
+
+1) Criar entidade ClientUser com campos:
+   - id
+   - client_id (referência ao cliente)
+   - nome
+   - email (único)
+   - senha (hash)
+   - role (client_admin, client_user)
+   - data_criacao
+
+2) Na tela de detalhes do CLIENTE, adicionar botão:
+   [ Criar usuário ]
+
+3) Criar formulário com os campos:
+   - Nome
+   - Email
+   - Senha
+   - Papel (client_admin ou client_user)
+
+4) Backend: criar rota POST
+   /api/client-users/create
+   - Validar email duplicado
+   - Vincular usuário ao client_id
+
+5) Criar rota de login exclusiva para usuários do cliente:
+   POST /api/auth/login-client
+   - Validar email, senha e client_id
+   - Se aprovado → retornar token e redirecionar para o escritório do cliente
+
+6) Atualizar fluxo de navegação:
+   - Se super_admin fizer login → painel geral
+   - Se client_user fizer login → escritório do cliente correspondente
+
+7) Criar listagem de usuários dentro do Cliente:
+   - Nome, email, papel, data_criacao, botão resetar senha
+
+8) Testes obrigatórios:
+   - Criar cliente
+   - Criar usuário para o cliente
+   - Login com email e senha criados
+   - Acessar escritório e rotas internas sem erro
+
+=========================
+VALIDAÇÃO FINAL
+=========================
+
+Ao concluir, retornar:
+
+✔️ "Sistema limpo"
+✔️ "Rotas corrigidas"
+✔️ "Módulo de usuários ativo"
+✔️ "Escritórios acessíveis"
+✔️ "Sistema pronto para uso"
+
+Salvar checkpoint e republicar a versão final.
+
+INICIAR EXECUÇÃO AGORA.

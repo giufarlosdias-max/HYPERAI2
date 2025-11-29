@@ -46,8 +46,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Link } from "wouter";
-import { Building2, Plus, Search, Pencil, Trash2, MoreHorizontal, Mail, Phone } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { Building2, Plus, Search, Pencil, Trash2, MoreHorizontal, Mail, Phone, Users } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -85,6 +85,7 @@ function StatusBadge({ isActive }: { isActive: boolean }) {
 
 export default function Offices() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingOffice, setEditingOffice] = useState<Office | null>(null);
   const [deletingOffice, setDeletingOffice] = useState<Office | null>(null);
@@ -318,6 +319,10 @@ export default function Offices() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => setLocation(`/offices/${office.id}/users`)}>
+                            <Users className="h-4 w-4 mr-2" />
+                            Gerenciar Usuários
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleOpenDialog(office)}>
                             <Pencil className="h-4 w-4 mr-2" />
                             Editar

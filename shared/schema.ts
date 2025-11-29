@@ -91,6 +91,7 @@ export const officesRelations = relations(offices, ({ many, one }) => ({
   buyers: many(buyers),
   invoices: many(invoices),
   users: many(users),
+  clientUsers: many(clientUsers),
   settings: one(officeSettings),
 }));
 
@@ -294,6 +295,37 @@ export const insertWebhookLogSchema = createInsertSchema(webhookLogs).omit({
 export type InsertWebhookLog = z.infer<typeof insertWebhookLogSchema>;
 export type WebhookLog = typeof webhookLogs.$inferSelect;
 
+// Client Users table - Users that belong to specific clients/offices
+// Allows each client to have their own login credentials
+export const clientUsers = pgTable("client_users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  officeId: varchar("office_id").notNull().references(() => offices.id, { onDelete: "cascade" }),
+  name: varchar("name").notNull(),
+  email: varchar("email").notNull().unique(),
+  password: varchar("password").notNull(), // bcrypt hash
+  role: varchar("role").notNull().default("client_user"), // 'client_admin' or 'client_user'
+  isActive: boolean("is_active").default(true),
+  lastLoginAt: timestamp("last_login_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const clientUsersRelations = relations(clientUsers, ({ one }) => ({
+  office: one(offices, {
+    fields: [clientUsers.officeId],
+    references: [offices.id],
+  }),
+}));
+
+export const insertClientUserSchema = createInsertSchema(clientUsers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastLoginAt: true,
+});
+export type InsertClientUser = z.infer<typeof insertClientUserSchema>;
+export type ClientUser = typeof clientUsers.$inferSelect;
+
 // Legacy support: Keep clients table for backward compatibility
 // This will be deprecated in favor of buyers
 export const clients = pgTable("clients", {
@@ -349,3 +381,6 @@ export interface SuperAdminStats extends DashboardStats {
 
 // User with office info
 export type UserWithOffice = User & { office?: Office };
+
+// Client user with office info
+export type ClientUserWithOffice = ClientUser & { office?: Office };

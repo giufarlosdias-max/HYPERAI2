@@ -10,6 +10,7 @@ import {
   officeSettings,
   systemSettings,
   webhookLogs,
+  clientUsers,
   type User,
   type UpsertUser,
   type Client,
@@ -34,6 +35,8 @@ import {
   type InvoiceWithBuyer,
   type DashboardStats,
   type SuperAdminStats,
+  type ClientUser,
+  type InsertClientUser,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql, gte, or, ne } from "drizzle-orm";
@@ -115,6 +118,15 @@ export interface IStorage {
   getWebhookLogs(limit?: number): Promise<WebhookLog[]>;
   createWebhookLog(log: InsertWebhookLog): Promise<WebhookLog>;
   updateWebhookLog(id: string, updates: Partial<InsertWebhookLog>): Promise<WebhookLog | undefined>;
+
+  // Client Users operations
+  getClientUsers(officeId: string): Promise<ClientUser[]>;
+  getClientUser(id: string): Promise<ClientUser | undefined>;
+  getClientUserByEmail(email: string): Promise<ClientUser | undefined>;
+  createClientUser(clientUser: InsertClientUser): Promise<ClientUser>;
+  updateClientUser(id: string, clientUser: Partial<InsertClientUser>): Promise<ClientUser | undefined>;
+  deleteClientUser(id: string): Promise<boolean>;
+  updateClientUserLastLogin(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -788,6 +800,63 @@ export class DatabaseStorage implements IStorage {
       .where(eq(webhookLogs.id, id))
       .returning();
     return log;
+  }
+
+  // Client Users operations
+  async getClientUsers(officeId: string): Promise<ClientUser[]> {
+    return await db
+      .select()
+      .from(clientUsers)
+      .where(eq(clientUsers.officeId, officeId))
+      .orderBy(desc(clientUsers.createdAt));
+  }
+
+  async getClientUser(id: string): Promise<ClientUser | undefined> {
+    const [user] = await db
+      .select()
+      .from(clientUsers)
+      .where(eq(clientUsers.id, id));
+    return user;
+  }
+
+  async getClientUserByEmail(email: string): Promise<ClientUser | undefined> {
+    const [user] = await db
+      .select()
+      .from(clientUsers)
+      .where(eq(clientUsers.email, email));
+    return user;
+  }
+
+  async createClientUser(clientUserData: InsertClientUser): Promise<ClientUser> {
+    const [user] = await db
+      .insert(clientUsers)
+      .values(clientUserData)
+      .returning();
+    return user;
+  }
+
+  async updateClientUser(id: string, clientUserData: Partial<InsertClientUser>): Promise<ClientUser | undefined> {
+    const [user] = await db
+      .update(clientUsers)
+      .set({ ...clientUserData, updatedAt: new Date() })
+      .where(eq(clientUsers.id, id))
+      .returning();
+    return user;
+  }
+
+  async deleteClientUser(id: string): Promise<boolean> {
+    const result = await db
+      .delete(clientUsers)
+      .where(eq(clientUsers.id, id))
+      .returning();
+    return result.length > 0;
+  }
+
+  async updateClientUserLastLogin(id: string): Promise<void> {
+    await db
+      .update(clientUsers)
+      .set({ lastLoginAt: new Date(), updatedAt: new Date() })
+      .where(eq(clientUsers.id, id));
   }
 }
 

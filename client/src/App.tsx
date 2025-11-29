@@ -16,6 +16,7 @@ import Dashboard from "@/pages/dashboard";
 import Offices from "@/pages/offices";
 import Buyers from "@/pages/buyers";
 import Clients from "@/pages/clients";
+import ClientUsers from "@/pages/client-users";
 import Invoices from "@/pages/invoices";
 import Reports from "@/pages/reports";
 import SettingsPage from "@/pages/settings";
@@ -89,6 +90,11 @@ function Router() {
         <Route path="/offices/:id">
           <RoleGuard requireSuperAdmin>
             <Offices />
+          </RoleGuard>
+        </Route>
+        <Route path="/offices/:officeId/users">
+          <RoleGuard requireSuperAdmin>
+            <ClientUsers />
           </RoleGuard>
         </Route>
         

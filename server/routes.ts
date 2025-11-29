@@ -216,6 +216,264 @@ export async function registerRoutes(
   });
 
   // =====================================
+  // CLIENT USERS AUTH ROUTES
+  // =====================================
+
+  // Client user login endpoint
+  app.post("/api/auth/login-client", async (req: any, res) => {
+    try {
+      const { email, password } = req.body;
+
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email e senha são obrigatórios" });
+      }
+
+      const clientUser = await storage.getClientUserByEmail(email);
+      if (!clientUser) {
+        return res.status(401).json({ message: "Credenciais inválidas" });
+      }
+
+      if (!clientUser.isActive) {
+        return res.status(401).json({ message: "Usuário desativado. Entre em contato com o administrador." });
+      }
+
+      const isPasswordValid = await bcrypt.compare(password, clientUser.password);
+      if (!isPasswordValid) {
+        return res.status(401).json({ message: "Credenciais inválidas" });
+      }
+
+      // Update last login
+      await storage.updateClientUserLastLogin(clientUser.id);
+
+      // Get office info
+      const office = await storage.getOffice(clientUser.officeId);
+
+      // Create session for client user
+      req.login({ 
+        claims: { 
+          sub: clientUser.id,
+          isClientUser: true,
+          officeId: clientUser.officeId,
+          role: clientUser.role 
+        } 
+      }, (err: any) => {
+        if (err) {
+          console.error("Login session error:", err);
+          return res.status(500).json({ message: "Erro ao criar sessão" });
+        }
+        
+        // Return user data without password
+        const { password: _, ...userWithoutPassword } = clientUser;
+        res.json({ ...userWithoutPassword, office, isClientUser: true });
+      });
+    } catch (error) {
+      console.error("Client login error:", error);
+      res.status(500).json({ message: "Erro ao fazer login" });
+    }
+  });
+
+  // Get current client user
+  app.get("/api/auth/client-me", async (req: any, res) => {
+    try {
+      const claims = req.user?.claims || req.session?.passport?.user?.claims;
+      
+      if (!claims?.sub || !claims?.isClientUser) {
+        return res.status(401).json({ message: "Não autenticado como usuário do cliente" });
+      }
+
+      const clientUser = await storage.getClientUser(claims.sub);
+      if (!clientUser) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      const office = await storage.getOffice(clientUser.officeId);
+      const { password: _, ...userWithoutPassword } = clientUser;
+      res.json({ ...userWithoutPassword, office, isClientUser: true });
+    } catch (error) {
+      console.error("Error fetching client user:", error);
+      res.status(500).json({ message: "Erro ao buscar usuário" });
+    }
+  });
+
+  // =====================================
+  // CLIENT USERS MANAGEMENT ROUTES
+  // =====================================
+
+  // Get all client users for an office
+  app.get("/api/client-users", isAuthenticated, isOfficeUser, async (req: any, res) => {
+    try {
+      if (!req.officeId) {
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
+      }
+      
+      const clientUsers = await storage.getClientUsers(req.officeId);
+      
+      // Remove passwords from response
+      const safeUsers = clientUsers.map(({ password, ...user }) => user);
+      res.json(safeUsers);
+    } catch (error) {
+      console.error("Error fetching client users:", error);
+      res.status(500).json({ message: "Falha ao buscar usuários" });
+    }
+  });
+
+  // Get single client user
+  app.get("/api/client-users/:id", isAuthenticated, isOfficeUser, async (req: any, res) => {
+    try {
+      const clientUser = await storage.getClientUser(req.params.id);
+      if (!clientUser) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+      
+      // Verify access: super admin can access all, office user can only access their office users
+      if (req.userRole !== "superadmin" && clientUser.officeId !== req.officeId) {
+        return res.status(403).json({ message: "Acesso negado" });
+      }
+      
+      const { password, ...userWithoutPassword } = clientUser;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error fetching client user:", error);
+      res.status(500).json({ message: "Falha ao buscar usuário" });
+    }
+  });
+
+  // Create client user
+  app.post("/api/client-users", isAuthenticated, isOfficeUser, async (req: any, res) => {
+    try {
+      if (!req.officeId) {
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
+      }
+      
+      const { name, email, password, role } = req.body;
+      
+      if (!name || !email || !password) {
+        return res.status(400).json({ message: "Nome, email e senha são obrigatórios" });
+      }
+      
+      // Check if email already exists
+      const existingUser = await storage.getClientUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "Este email já está em uso" });
+      }
+      
+      // Also check if email exists in main users table
+      const existingMainUser = await storage.getUserByEmail(email);
+      if (existingMainUser) {
+        return res.status(400).json({ message: "Este email já está em uso por outro tipo de usuário" });
+      }
+      
+      // Hash password
+      const hashedPassword = await bcrypt.hash(password, 10);
+      
+      const clientUser = await storage.createClientUser({
+        officeId: req.officeId,
+        name,
+        email,
+        password: hashedPassword,
+        role: role || "client_user",
+        isActive: true,
+      });
+      
+      const { password: _, ...userWithoutPassword } = clientUser;
+      res.status(201).json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error creating client user:", error);
+      res.status(500).json({ message: "Falha ao criar usuário" });
+    }
+  });
+
+  // Update client user
+  app.patch("/api/client-users/:id", isAuthenticated, isOfficeUser, async (req: any, res) => {
+    try {
+      const clientUser = await storage.getClientUser(req.params.id);
+      if (!clientUser) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+      
+      // Verify access
+      if (req.userRole !== "superadmin" && clientUser.officeId !== req.officeId) {
+        return res.status(403).json({ message: "Acesso negado" });
+      }
+      
+      const { name, email, role, isActive } = req.body;
+      const updateData: any = {};
+      
+      if (name) updateData.name = name;
+      if (email && email !== clientUser.email) {
+        // Check if new email is already in use
+        const existingUser = await storage.getClientUserByEmail(email);
+        if (existingUser && existingUser.id !== req.params.id) {
+          return res.status(400).json({ message: "Este email já está em uso" });
+        }
+        updateData.email = email;
+      }
+      if (role) updateData.role = role;
+      if (typeof isActive === "boolean") updateData.isActive = isActive;
+      
+      const updated = await storage.updateClientUser(req.params.id, updateData);
+      if (!updated) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+      
+      const { password: _, ...userWithoutPassword } = updated;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error updating client user:", error);
+      res.status(500).json({ message: "Falha ao atualizar usuário" });
+    }
+  });
+
+  // Reset client user password
+  app.post("/api/client-users/:id/reset-password", isAuthenticated, isOfficeUser, async (req: any, res) => {
+    try {
+      const clientUser = await storage.getClientUser(req.params.id);
+      if (!clientUser) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+      
+      // Verify access
+      if (req.userRole !== "superadmin" && clientUser.officeId !== req.officeId) {
+        return res.status(403).json({ message: "Acesso negado" });
+      }
+      
+      const { newPassword } = req.body;
+      if (!newPassword || newPassword.length < 6) {
+        return res.status(400).json({ message: "A nova senha deve ter pelo menos 6 caracteres" });
+      }
+      
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      await storage.updateClientUser(req.params.id, { password: hashedPassword });
+      
+      res.json({ message: "Senha alterada com sucesso" });
+    } catch (error) {
+      console.error("Error resetting password:", error);
+      res.status(500).json({ message: "Falha ao resetar senha" });
+    }
+  });
+
+  // Delete client user
+  app.delete("/api/client-users/:id", isAuthenticated, isOfficeUser, async (req: any, res) => {
+    try {
+      const clientUser = await storage.getClientUser(req.params.id);
+      if (!clientUser) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+      
+      // Verify access
+      if (req.userRole !== "superadmin" && clientUser.officeId !== req.officeId) {
+        return res.status(403).json({ message: "Acesso negado" });
+      }
+      
+      await storage.deleteClientUser(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting client user:", error);
+      res.status(500).json({ message: "Falha ao excluir usuário" });
+    }
+  });
+
+  // =====================================
   // DASHBOARD ROUTES
   // =====================================
 
