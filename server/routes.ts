@@ -1130,6 +1130,108 @@ export async function registerRoutes(
   });
 
   // =====================================
+  // PAYMENT ROUTES
+  // =====================================
+
+  app.get("/api/payment/status", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { paymentService } = await import("./payment-service");
+      const status = paymentService.getStatus();
+      res.json(status);
+    } catch (error) {
+      console.error("Error getting payment status:", error);
+      res.status(500).json({ message: "Erro ao verificar status de pagamento" });
+    }
+  });
+
+  app.post("/api/payment/checkout", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { subscriptionInvoiceId, officeId, amount, description } = req.body;
+      
+      if (!subscriptionInvoiceId || !officeId || !amount) {
+        return res.status(400).json({ message: "Campos obrigatórios: subscriptionInvoiceId, officeId, amount" });
+      }
+      
+      const { paymentService } = await import("./payment-service");
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      
+      const result = await paymentService.createCheckoutSession({
+        subscriptionInvoiceId,
+        officeId,
+        amount: parseFloat(amount),
+        description: description || "Fatura de assinatura",
+        successUrl: `${baseUrl}/payment-success`,
+        cancelUrl: `${baseUrl}/admin/assinaturas`,
+      });
+      
+      if (result.success) {
+        res.json(result);
+      } else {
+        res.status(400).json({ message: result.error });
+      }
+    } catch (error) {
+      console.error("Error creating checkout session:", error);
+      res.status(500).json({ message: "Erro ao criar sessão de pagamento" });
+    }
+  });
+
+  app.post("/api/payment/pix", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { subscriptionInvoiceId, officeId, amount, description } = req.body;
+      
+      if (!subscriptionInvoiceId || !officeId || !amount) {
+        return res.status(400).json({ message: "Campos obrigatórios: subscriptionInvoiceId, officeId, amount" });
+      }
+      
+      const { paymentService } = await import("./payment-service");
+      const result = await paymentService.createPixPayment({
+        subscriptionInvoiceId,
+        officeId,
+        amount: parseFloat(amount),
+        description: description || "Fatura de assinatura",
+      });
+      
+      if (result.success) {
+        res.json(result);
+      } else {
+        res.status(400).json({ message: result.error });
+      }
+    } catch (error) {
+      console.error("Error creating PIX payment:", error);
+      res.status(500).json({ message: "Erro ao criar pagamento PIX" });
+    }
+  });
+
+  // Stripe webhook - uses raw body for signature verification
+  app.post("/api/payment/webhook", async (req: any, res) => {
+    try {
+      const signature = req.headers['stripe-signature'];
+      
+      if (!signature) {
+        return res.status(400).json({ message: "Assinatura não encontrada" });
+      }
+      
+      // rawBody is set by express.json verify option in index.ts
+      const rawBody = req.rawBody as Buffer;
+      if (!rawBody) {
+        return res.status(400).json({ message: "Raw body não disponível" });
+      }
+      
+      const { paymentService } = await import("./payment-service");
+      const result = await paymentService.handleWebhook(rawBody, signature);
+      
+      if (result.processed) {
+        res.json({ received: true, eventType: result.eventType });
+      } else {
+        res.status(400).json({ message: "Webhook não processado" });
+      }
+    } catch (error) {
+      console.error("Error processing payment webhook:", error);
+      res.status(500).json({ message: "Erro ao processar webhook" });
+    }
+  });
+
+  // =====================================
   // OFFICES ROUTES (Super Admin only)
   // =====================================
 

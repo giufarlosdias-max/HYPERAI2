@@ -59,14 +59,14 @@ const commands: BotCommand[] = [
     command: "/ajuda",
     description: "Mostra todos os comandos disponíveis",
     handler: async () => {
-      return `🤖 *HYPERAI Bot - Comandos Disponíveis*
+      return `*HYPERAI Bot - Comandos Disponiveis*
 
-📋 */faturas* - Lista suas faturas pendentes
-📊 */status* - Mostra status da sua assinatura
-📄 */pdf [número]* - Recebe o PDF de uma fatura
-❓ */ajuda* - Mostra esta mensagem
+/faturas - Lista suas faturas pendentes
+/status - Mostra status da sua assinatura
+/pdf [numero] - Recebe o PDF de uma fatura
+/ajuda - Mostra esta mensagem
 
-💡 _Envie um comando para começar!_`;
+_Envie um comando para comecar!_`;
     }
   },
   {
@@ -83,14 +83,14 @@ const commands: BotCommand[] = [
         );
         
         if (pending.length === 0) {
-          return `✅ *Parabéns!*\n\nVocê não possui faturas pendentes no momento.`;
+          return `*Parabens!*\n\nVoce nao possui faturas pendentes no momento.`;
         }
         
-        let message = `📋 *Suas Faturas Pendentes*\n\n`;
+        let message = `*Suas Faturas Pendentes*\n\n`;
         
         for (const inv of pending.slice(0, 10)) {
-          const statusIcon = inv.status === 'overdue' ? '⚠️' : '📄';
-          message += `${statusIcon} *#${inv.invoiceNumber}*\n`;
+          const statusPrefix = inv.status === 'overdue' ? '[ATRASADA] ' : '';
+          message += `${statusPrefix}*#${inv.invoiceNumber}*\n`;
           message += `   Valor: ${formatCurrency(inv.total)}\n`;
           message += `   Vencimento: ${formatDate(inv.dueDate)}\n\n`;
         }
@@ -99,7 +99,7 @@ const commands: BotCommand[] = [
           message += `_E mais ${pending.length - 10} faturas..._\n`;
         }
         
-        message += `\n💡 Use */pdf [número]* para receber o PDF de uma fatura.`;
+        message += `\nUse */pdf [numero]* para receber o PDF de uma fatura.`;
         
         return message;
       }
@@ -112,14 +112,14 @@ const commands: BotCommand[] = [
         );
         
         if (pending.length === 0) {
-          return `✅ *Parabéns!*\n\nVocê não possui faturas pendentes no momento.`;
+          return `*Parabens!*\n\nVoce nao possui faturas pendentes no momento.`;
         }
         
-        let message = `📋 *Suas Faturas Pendentes*\n\n`;
+        let message = `*Suas Faturas Pendentes*\n\n`;
         
         for (const inv of pending.slice(0, 5)) {
-          const statusIcon = inv.status === 'overdue' ? '⚠️' : '📄';
-          message += `${statusIcon} *#${inv.invoiceNumber}*\n`;
+          const statusPrefix = inv.status === 'overdue' ? '[ATRASADA] ' : '';
+          message += `${statusPrefix}*#${inv.invoiceNumber}*\n`;
           message += `   Valor: ${formatCurrency(inv.total)}\n`;
           message += `   Vencimento: ${formatDate(inv.dueDate)}\n\n`;
         }
@@ -127,7 +127,7 @@ const commands: BotCommand[] = [
         return message;
       }
       
-      return `❓ *Não encontrei seu cadastro*\n\nSeu número não está vinculado a nenhum escritório ou cliente.\n\nEntre em contato com seu contador para regularizar.`;
+      return `*Nao encontrei seu cadastro*\n\nSeu numero nao esta vinculado a nenhum escritorio ou cliente.\n\nEntre em contato com seu contador para regularizar.`;
     }
   },
   {
@@ -139,20 +139,18 @@ const commands: BotCommand[] = [
       if (!office) {
         const buyer = await findBuyerByPhone(phone);
         if (buyer) {
-          return `📊 *Seu Status*\n\nVocê é cliente do escritório.\nUse */faturas* para ver suas pendências.`;
+          return `*Seu Status*\n\nVoce e cliente do escritorio.\nUse */faturas* para ver suas pendencias.`;
         }
-        return `❓ *Não encontrei seu cadastro*\n\nSeu número não está vinculado a nenhum escritório.\n\nEntre em contato para regularizar.`;
+        return `*Nao encontrei seu cadastro*\n\nSeu numero nao esta vinculado a nenhum escritorio.\n\nEntre em contato para regularizar.`;
       }
       
       const subscription = await storage.getSubscriptionByOffice(office.id);
       
       if (!subscription) {
-        return `⚠️ *Sem Assinatura Ativa*\n\nO escritório *${office.name}* não possui assinatura ativa.\n\nEntre em contato para contratar um plano.`;
+        return `*Sem Assinatura Ativa*\n\nO escritorio *${office.name}* nao possui assinatura ativa.\n\nEntre em contato para contratar um plano.`;
       }
       
       const plan = await storage.getPlan(subscription.planId);
-      const statusIcon = subscription.status === 'active' ? '✅' : 
-                        subscription.status === 'blocked' ? '🚫' : '⚠️';
       
       const statusText = {
         'active': 'Ativo',
@@ -164,20 +162,20 @@ const commands: BotCommand[] = [
       }[subscription.status] || subscription.status;
       
       const periodicityText = {
-        'monthly': 'mês',
+        'monthly': 'mes',
         'quarterly': 'trimestre',
         'biannual': 'semestre',
         'yearly': 'ano'
-      }[plan?.periodicity || 'monthly'] || 'mês';
+      }[plan?.periodicity || 'monthly'] || 'mes';
       
-      let message = `📊 *Status da Assinatura*\n\n`;
-      message += `${statusIcon} Status: *${statusText}*\n`;
-      message += `📦 Plano: *${plan?.name || 'N/A'}*\n`;
-      message += `💰 Valor: *${formatCurrency(plan?.price || 0)}*/${periodicityText}\n`;
-      message += `📅 Próximo pagamento: *${formatDate(subscription.nextBillingDate)}*\n`;
+      let message = `*Status da Assinatura*\n\n`;
+      message += `Status: *${statusText}*\n`;
+      message += `Plano: *${plan?.name || 'N/A'}*\n`;
+      message += `Valor: *${formatCurrency(plan?.price || 0)}*/${periodicityText}\n`;
+      message += `Proximo pagamento: *${formatDate(subscription.nextBillingDate)}*\n`;
       
       if (subscription.status === 'blocked') {
-        message += `\n⚠️ *Sua assinatura está bloqueada.*\nRegularize o pagamento para continuar usando o sistema.`;
+        message += `\n*Sua assinatura esta bloqueada.*\nRegularize o pagamento para continuar usando o sistema.`;
       }
       
       return message;
@@ -188,14 +186,14 @@ const commands: BotCommand[] = [
     description: "Recebe PDF de uma fatura",
     handler: async (phone: string, args: string[]) => {
       if (args.length === 0) {
-        return `❓ *Use:* /pdf [número da fatura]\n\n_Exemplo: /pdf 001_`;
+        return `*Use:* /pdf [numero da fatura]\n\n_Exemplo: /pdf 001_`;
       }
       
       const invoiceNumber = args[0];
       const office = await findOfficeByPhone(phone);
       
       if (!office) {
-        return `❓ *Não encontrei seu cadastro*\n\nSeu número não está vinculado a nenhum escritório.`;
+        return `*Nao encontrei seu cadastro*\n\nSeu numero nao esta vinculado a nenhum escritorio.`;
       }
       
       const invoices = await storage.getInvoicesByOffice(office.id);
@@ -204,10 +202,10 @@ const commands: BotCommand[] = [
       );
       
       if (!invoice) {
-        return `❌ *Fatura não encontrada*\n\nNão encontrei a fatura #${invoiceNumber}.\n\nUse */faturas* para ver suas faturas.`;
+        return `*Fatura nao encontrada*\n\nNao encontrei a fatura #${invoiceNumber}.\n\nUse */faturas* para ver suas faturas.`;
       }
       
-      return `📄 *Fatura #${invoice.invoiceNumber}*\n\nPara baixar o PDF, acesse o painel administrativo.\n\n💰 Valor: ${formatCurrency(invoice.total)}\n📅 Vencimento: ${formatDate(invoice.dueDate)}`;
+      return `*Fatura #${invoice.invoiceNumber}*\n\nPara baixar o PDF, acesse o painel administrativo.\n\nValor: ${formatCurrency(invoice.total)}\nVencimento: ${formatDate(invoice.dueDate)}`;
     }
   }
 ];
@@ -231,7 +229,7 @@ export async function processWhatsAppCommand(
   if (!command) {
     return {
       processed: true,
-      response: `❓ *Comando não reconhecido*\n\nUse */ajuda* para ver os comandos disponíveis.`
+      response: `*Comando nao reconhecido*\n\nUse */ajuda* para ver os comandos disponiveis.`
     };
   }
   
@@ -242,7 +240,7 @@ export async function processWhatsAppCommand(
     console.error(`[WhatsApp Bot] Error processing command ${commandName}:`, error);
     return {
       processed: true,
-      response: `❌ *Erro ao processar comando*\n\nTente novamente mais tarde.`
+      response: `*Erro ao processar comando*\n\nTente novamente mais tarde.`
     };
   }
 }

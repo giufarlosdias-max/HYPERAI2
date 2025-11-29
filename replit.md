@@ -1,28 +1,34 @@
 # AmbnTech HYPERAI - Plataforma SaaS Multi-Tenant
 
-## Visão Geral
-AmbnTech HYPERAI é uma plataforma SaaS multi-tenant de gestão empresarial para Super Administradores. 
-Slogan: "SUA EMPRESA NA PALMA DA MÃO"
+## Visao Geral
+AmbnTech HYPERAI e uma plataforma SaaS multi-tenant de gestao empresarial para Super Administradores. 
+Slogan: "SUA EMPRESA NA PALMA DA MAO"
 
 **Sistema PRO com Funcionalidades:**
-1. **Escritórios** - CRUD completo para gerenciar escritórios virtuais
+1. **Escritorios** - CRUD completo para gerenciar escritorios virtuais
 2. **Minhas Faturas** - Faturas pessoais do Super Admin com PDF e WhatsApp
-3. **Gráfico de Desenvolvimento** - Visualização de vendas mensais
-4. **Gerenciamento de Planos** - Planos com preços e periodicidades dinâmicas
-5. **Sistema de Assinaturas** - Gestão completa de assinaturas de escritórios
+3. **Grafico de Desenvolvimento** - Visualizacao de vendas mensais
+4. **Gerenciamento de Planos** - Planos com precos e periodicidades dinamicas
+5. **Sistema de Assinaturas** - Gestao completa de assinaturas de escritorios
+6. **PWA/App Android** - Instalacao nativa no celular
+7. **Bot WhatsApp** - Comandos automatizados (/faturas, /status, /pdf, /ajuda)
+8. **Gateway de Pagamento** - Stripe com PIX, Boleto e Cartao
 
-Construído com React, TypeScript, Express e PostgreSQL.
+Construido com React, TypeScript, Express e PostgreSQL.
 
 ## Estado Atual
 - Plataforma SaaS multi-tenant
-- Sistema de planos com periodicidades flexíveis (semanal, quinzenal, mensal, trimestral, semestral, anual)
-- Gestão de assinaturas com bloqueio/desbloqueio
-- Autenticação local com email/senha (bcrypt)
+- Sistema de planos com periodicidades flexiveis (mensal, trimestral, semestral, anual)
+- Gestao de assinaturas com bloqueio/desbloqueio automatico
+- Autenticacao local com email/senha (bcrypt)
 - Banco de dados PostgreSQL com Drizzle ORM
-- Geração de PDF de faturas com PDFKit
-- Notificações WhatsApp via Z-API
-- Interface em Português Brasileiro
-- Gráficos de vendas com Recharts
+- Geracao de PDF de faturas com PDFKit
+- Notificacoes WhatsApp via Z-API
+- Bot WhatsApp com comandos automatizados
+- PWA instalavel no Android/iOS
+- Gateway Stripe para pagamentos
+- Interface em Portugues Brasileiro
+- Graficos de vendas com Recharts
 
 ## Acesso
 
