@@ -1,17 +1,16 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -21,13 +20,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -46,8 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Link, useLocation } from "wouter";
-import { Building2, Plus, Search, Pencil, Trash2, MoreHorizontal, Mail, Phone, Users } from "lucide-react";
+import { Building2, Plus, Search, Pencil, Trash2, MoreHorizontal, Phone, User, Eye, EyeOff } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,19 +52,28 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import type { Office, Plan } from "@shared/schema";
+import type { Office } from "@shared/schema";
 
 const officeFormSchema = z.object({
-  name: z.string().min(1, "Nome é obrigatório"),
+  ownerName: z.string().min(1, "Nome do proprietário é obrigatório"),
+  ownerDocument: z.string().min(1, "CPF/CNPJ é obrigatório"),
+  ownerWhatsapp: z.string().min(1, "WhatsApp é obrigatório"),
   email: z.string().email("Email válido é obrigatório"),
-  phone: z.string().optional(),
-  address: z.string().optional(),
-  planId: z.string().default("starter"),
-  monthlyInvoiceLimit: z.number().default(50),
-  isActive: z.boolean().default(true),
+  password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
+  name: z.string().min(1, "Nome do escritório é obrigatório"),
+});
+
+const officeUpdateSchema = z.object({
+  ownerName: z.string().min(1, "Nome do proprietário é obrigatório"),
+  ownerDocument: z.string().min(1, "CPF/CNPJ é obrigatório"),
+  ownerWhatsapp: z.string().min(1, "WhatsApp é obrigatório"),
+  email: z.string().email("Email válido é obrigatório"),
+  password: z.string().optional(),
+  name: z.string().min(1, "Nome do escritório é obrigatório"),
 });
 
 type OfficeFormValues = z.infer<typeof officeFormSchema>;
+type OfficeUpdateValues = z.infer<typeof officeUpdateSchema>;
 
 function StatusBadge({ isActive }: { isActive: boolean }) {
   return (
@@ -85,30 +85,25 @@ function StatusBadge({ isActive }: { isActive: boolean }) {
 
 export default function Offices() {
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingOffice, setEditingOffice] = useState<Office | null>(null);
   const [deletingOffice, setDeletingOffice] = useState<Office | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const { data: offices, isLoading } = useQuery<Office[]>({
     queryKey: ["/api/offices"],
   });
 
-  const { data: plans } = useQuery<Plan[]>({
-    queryKey: ["/api/plans"],
-  });
-
-  const form = useForm<OfficeFormValues>({
-    resolver: zodResolver(officeFormSchema),
+  const form = useForm<OfficeFormValues | OfficeUpdateValues>({
+    resolver: zodResolver(editingOffice ? officeUpdateSchema : officeFormSchema),
     defaultValues: {
-      name: "",
+      ownerName: "",
+      ownerDocument: "",
+      ownerWhatsapp: "",
       email: "",
-      phone: "",
-      address: "",
-      planId: "starter",
-      monthlyInvoiceLimit: 50,
-      isActive: true,
+      password: "",
+      name: "",
     },
   });
 
@@ -118,28 +113,40 @@ export default function Offices() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/offices"] });
-      toast({ title: "Escritório criado com sucesso" });
+      toast({ title: "Escritório criado com sucesso!" });
       setIsDialogOpen(false);
       form.reset();
     },
-    onError: () => {
-      toast({ title: "Falha ao criar escritório", variant: "destructive" });
+    onError: (error: any) => {
+      toast({ 
+        title: "Erro ao criar escritório", 
+        description: error.message,
+        variant: "destructive" 
+      });
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<OfficeFormValues> }) => {
-      return apiRequest(`/api/offices/${id}`, "PATCH", data);
+    mutationFn: async ({ id, data }: { id: string; data: Partial<OfficeUpdateValues> }) => {
+      const updateData = { ...data };
+      if (!updateData.password) {
+        delete updateData.password;
+      }
+      return apiRequest(`/api/offices/${id}`, "PATCH", updateData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/offices"] });
-      toast({ title: "Escritório atualizado com sucesso" });
+      toast({ title: "Escritório atualizado com sucesso!" });
       setIsDialogOpen(false);
       setEditingOffice(null);
       form.reset();
     },
-    onError: () => {
-      toast({ title: "Falha ao atualizar escritório", variant: "destructive" });
+    onError: (error: any) => {
+      toast({ 
+        title: "Erro ao atualizar escritório", 
+        description: error.message,
+        variant: "destructive" 
+      });
     },
   });
 
@@ -149,11 +156,15 @@ export default function Offices() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/offices"] });
-      toast({ title: "Escritório excluído com sucesso" });
+      toast({ title: "Escritório excluído com sucesso!" });
       setDeletingOffice(null);
     },
-    onError: () => {
-      toast({ title: "Falha ao excluir escritório", variant: "destructive" });
+    onError: (error: any) => {
+      toast({ 
+        title: "Erro ao excluir escritório", 
+        description: error.message,
+        variant: "destructive" 
+      });
     },
   });
 
@@ -161,41 +172,41 @@ export default function Offices() {
     if (office) {
       setEditingOffice(office);
       form.reset({
-        name: office.name,
+        ownerName: office.ownerName || "",
+        ownerDocument: office.ownerDocument || "",
+        ownerWhatsapp: office.ownerWhatsapp || "",
         email: office.email,
-        phone: office.phone || "",
-        address: office.address || "",
-        planId: office.planId || "starter",
-        monthlyInvoiceLimit: office.monthlyInvoiceLimit || 50,
-        isActive: office.isActive ?? true,
+        password: "",
+        name: office.name,
       });
     } else {
       setEditingOffice(null);
       form.reset({
-        name: "",
+        ownerName: "",
+        ownerDocument: "",
+        ownerWhatsapp: "",
         email: "",
-        phone: "",
-        address: "",
-        planId: "starter",
-        monthlyInvoiceLimit: 50,
-        isActive: true,
+        password: "",
+        name: "",
       });
     }
+    setShowPassword(false);
     setIsDialogOpen(true);
   };
 
-  const onSubmit = (data: OfficeFormValues) => {
+  const onSubmit = (data: OfficeFormValues | OfficeUpdateValues) => {
     if (editingOffice) {
       updateMutation.mutate({ id: editingOffice.id, data });
     } else {
-      createMutation.mutate(data);
+      createMutation.mutate(data as OfficeFormValues);
     }
   };
 
   const filteredOffices = offices?.filter(
     (office) =>
       office.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      office.email.toLowerCase().includes(searchQuery.toLowerCase())
+      office.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (office.ownerName?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false)
   );
 
   return (
@@ -206,12 +217,12 @@ export default function Offices() {
             Escritórios
           </h1>
           <p className="text-muted-foreground mt-1">
-            Gerencie todos os escritórios e seus planos de assinatura
+            Gerencie os escritórios e seus proprietários
           </p>
         </div>
         <Button onClick={() => handleOpenDialog()} data-testid="button-add-office">
           <Plus className="h-4 w-4 mr-2" />
-          Adicionar Escritório
+          Novo Escritório
         </Button>
       </div>
 
@@ -248,7 +259,7 @@ export default function Offices() {
               {!searchQuery && (
                 <Button onClick={() => handleOpenDialog()} data-testid="button-add-first-office">
                   <Plus className="h-4 w-4 mr-2" />
-                  Adicionar Escritório
+                  Novo Escritório
                 </Button>
               )}
             </div>
@@ -260,13 +271,13 @@ export default function Offices() {
                     Escritório
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Contato
+                    Proprietário
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
-                    Plano
+                    WhatsApp
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">
-                    Uso
+                  <TableHead className="text-xs font-semibold uppercase tracking-wide">
+                    Email
                   </TableHead>
                   <TableHead className="text-xs font-semibold uppercase tracking-wide">
                     Status
@@ -282,28 +293,26 @@ export default function Offices() {
                   <TableRow key={office.id} data-testid={`row-office-${office.id}`}>
                     <TableCell>
                       <div className="font-medium">{office.name}</div>
+                      {office.ownerDocument && (
+                        <div className="text-xs text-muted-foreground">
+                          {office.ownerDocument}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                          <Mail className="h-3 w-3" />
-                          {office.email}
-                        </div>
-                        {office.phone && (
-                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                            <Phone className="h-3 w-3" />
-                            {office.phone}
-                          </div>
-                        )}
+                      <div className="flex items-center gap-1">
+                        <User className="h-3 w-3 text-muted-foreground" />
+                        <span>{office.ownerName || "-"}</span>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="capitalize">
-                        {office.planId}
-                      </Badge>
+                      <div className="flex items-center gap-1">
+                        <Phone className="h-3 w-3 text-muted-foreground" />
+                        <span>{office.ownerWhatsapp || "-"}</span>
+                      </div>
                     </TableCell>
-                    <TableCell className="text-right font-mono text-sm">
-                      {office.invoicesUsedThisMonth}/{office.monthlyInvoiceLimit === -1 ? "Ilimitado" : office.monthlyInvoiceLimit}
+                    <TableCell>
+                      <span className="text-sm">{office.email}</span>
                     </TableCell>
                     <TableCell>
                       <StatusBadge isActive={office.isActive ?? true} />
@@ -319,10 +328,6 @@ export default function Offices() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => setLocation(`/offices/${office.id}/users`)}>
-                            <Users className="h-4 w-4 mr-2" />
-                            Gerenciar Usuários
-                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleOpenDialog(office)}>
                             <Pencil className="h-4 w-4 mr-2" />
                             Editar
@@ -349,17 +354,48 @@ export default function Offices() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{editingOffice ? "Editar Escritório" : "Novo Escritório"}</DialogTitle>
+            <DialogDescription>
+              {editingOffice 
+                ? "Atualize as informações do escritório. Deixe a senha em branco para manter a atual."
+                : "Preencha os dados do proprietário e do escritório."}
+            </DialogDescription>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
-                name="name"
+                name="ownerName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nome do Escritório</FormLabel>
+                    <FormLabel>Nome do Proprietário</FormLabel>
                     <FormControl>
-                      <Input placeholder="Empresa LTDA" {...field} data-testid="input-office-name" />
+                      <Input placeholder="João da Silva" {...field} data-testid="input-owner-name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="ownerDocument"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>CPF/CNPJ</FormLabel>
+                    <FormControl>
+                      <Input placeholder="000.000.000-00" {...field} data-testid="input-owner-document" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="ownerWhatsapp"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>WhatsApp</FormLabel>
+                    <FormControl>
+                      <Input placeholder="(11) 99999-9999" {...field} data-testid="input-owner-whatsapp" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -372,7 +408,7 @@ export default function Offices() {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="contato@empresa.com" {...field} data-testid="input-office-email" />
+                      <Input placeholder="contato@empresa.com" type="email" {...field} data-testid="input-office-email" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -380,12 +416,30 @@ export default function Offices() {
               />
               <FormField
                 control={form.control}
-                name="phone"
+                name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Telefone (Opcional)</FormLabel>
+                    <FormLabel>
+                      Senha {editingOffice && <span className="text-muted-foreground text-xs">(deixe em branco para manter)</span>}
+                    </FormLabel>
                     <FormControl>
-                      <Input placeholder="(11) 99999-9999" {...field} data-testid="input-office-phone" />
+                      <div className="relative">
+                        <Input 
+                          placeholder={editingOffice ? "••••••" : "Mínimo 6 caracteres"}
+                          type={showPassword ? "text" : "password"} 
+                          {...field} 
+                          data-testid="input-office-password" 
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="absolute right-0 top-0 h-full px-3"
+                          onClick={() => setShowPassword(!showPassword)}
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </Button>
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -393,37 +447,13 @@ export default function Offices() {
               />
               <FormField
                 control={form.control}
-                name="address"
+                name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Endereço (Opcional)</FormLabel>
+                    <FormLabel>Nome do Escritório</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="Rua Principal, 123, Cidade" {...field} data-testid="input-office-address" />
+                      <Input placeholder="Empresa LTDA" {...field} data-testid="input-office-name" />
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="planId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Plano de Assinatura</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-office-plan">
-                          <SelectValue placeholder="Selecione um plano" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {plans?.map((plan) => (
-                          <SelectItem key={plan.id} value={plan.id}>
-                            {plan.name} - R${plan.price}/mês
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -459,8 +489,7 @@ export default function Offices() {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir Escritório</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir "{deletingOffice?.name}"? Esta ação não pode ser desfeita
-              e também excluirá todos os clientes e faturas associados.
+              Tem certeza que deseja excluir "{deletingOffice?.name}"? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

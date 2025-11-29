@@ -550,7 +550,14 @@ export async function registerRoutes(
   app.post("/api/offices", isAuthenticated, isSuperAdmin, async (req: any, res) => {
     try {
       const validatedData = insertOfficeSchema.parse(req.body);
-      const office = await storage.createOffice(validatedData);
+      
+      // Hash password if provided
+      let officeData = { ...validatedData };
+      if (officeData.password) {
+        officeData.password = await bcrypt.hash(officeData.password, 10);
+      }
+      
+      const office = await storage.createOffice(officeData);
       res.status(201).json(office);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -564,7 +571,14 @@ export async function registerRoutes(
   app.patch("/api/offices/:id", isAuthenticated, isSuperAdmin, async (req: any, res) => {
     try {
       const validatedData = insertOfficeSchema.partial().parse(req.body);
-      const office = await storage.updateOffice(req.params.id, validatedData);
+      
+      // Hash password if provided
+      let officeData = { ...validatedData };
+      if (officeData.password) {
+        officeData.password = await bcrypt.hash(officeData.password, 10);
+      }
+      
+      const office = await storage.updateOffice(req.params.id, officeData);
       if (!office) {
         return res.status(404).json({ message: "Escritório não encontrado" });
       }
