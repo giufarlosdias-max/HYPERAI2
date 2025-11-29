@@ -17,9 +17,11 @@ AmbnTech HYPERAI é uma plataforma SaaS multi-tenant completa para gestão empre
 ## User Roles
 
 ### Super Admin
-- Manages all Offices (clients)
-- Access to: /offices, /reports, /settings, /invoices (read-only)
-- Dashboard shows system-wide metrics
+- **ACESSO TOTAL IRRESTRITO** a todas as rotas e funcionalidades do sistema
+- Menu lateral completo: Painel, Escritórios, Clientes, Compradores, Todas as Faturas, Relatórios, Configurações
+- Pode gerenciar todos os Escritórios (clientes)
+- Dashboard mostra métricas de todo o sistema
+- Bypass automático de todas as verificações de função (RoleGuard)
 
 ### Office User
 - Belongs to a specific Office
@@ -231,6 +233,11 @@ VALUES (
 ```
 
 ## Mudanças Recentes
+- **Super Admin com ACESSO TOTAL IRRESTRITO**: RoleGuard atualizado para bypass automático de todas verificações para super_admin
+- **Menu lateral expandido para Super Admin**: Acesso a Painel, Escritórios, Clientes, Compradores, Todas as Faturas, Relatórios, Configurações
+- **Mensagens de erro traduzidas para PT-BR**: 40+ mensagens de erro da API traduzidas para Português Brasileiro
+- **getAllBuyers() adicionado ao storage**: Super Admin pode ver todos compradores de todos escritórios
+- **Banco de dados limpo para produção**: Removidos todos dados de teste, mantido apenas super_admin inicial
 - **Notificações WhatsApp via Z-API implementadas**: Substituiu completamente as notificações por email
 - **whatsappService.ts criado**: Integração completa com Z-API para envio de mensagens
 - **Campos adminPhone e whatsappNotificationsEnabled** adicionados ao schema system_settings
