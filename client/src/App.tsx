@@ -14,6 +14,8 @@ import AdminDashboard from "@/pages/admin-dashboard";
 import Offices from "@/pages/offices";
 import AdminInvoices from "@/pages/admin-invoices";
 import SalesChart from "@/pages/sales-chart";
+import OfficeLogin from "@/pages/office-login";
+import OfficePanel from "@/pages/office-panel";
 import NotFound from "@/pages/not-found";
 
 function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
@@ -57,6 +59,8 @@ function Router() {
       <Switch>
         <Route path="/" component={Landing} />
         <Route path="/login" component={LoginPage} />
+        <Route path="/office-login" component={OfficeLogin} />
+        <Route path="/office-panel" component={OfficePanel} />
         <Route component={Landing} />
       </Switch>
     );

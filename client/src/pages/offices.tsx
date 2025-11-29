@@ -38,7 +38,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Building2, Plus, Search, Pencil, Trash2, MoreHorizontal, Phone, User, Eye, EyeOff } from "lucide-react";
+import { Building2, Plus, Search, Pencil, Trash2, MoreHorizontal, Phone, User, Eye, EyeOff, ExternalLink } from "lucide-react";
+import { useLocation } from "wouter";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -85,6 +86,7 @@ function StatusBadge({ isActive }: { isActive: boolean }) {
 
 export default function Offices() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingOffice, setEditingOffice] = useState<Office | null>(null);
   const [deletingOffice, setDeletingOffice] = useState<Office | null>(null);
@@ -162,6 +164,23 @@ export default function Offices() {
     onError: (error: any) => {
       toast({ 
         title: "Erro ao excluir escritório", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const enterOfficeMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest(`/api/offices/${id}/enter`, "POST");
+    },
+    onSuccess: () => {
+      toast({ title: "Entrando no escritório..." });
+      setLocation("/office-panel");
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Erro ao entrar no escritório", 
         description: error.message,
         variant: "destructive" 
       });
@@ -321,26 +340,37 @@ export default function Offices() {
                       {office.createdAt ? format(new Date(office.createdAt), "dd MMM yyyy", { locale: ptBR }) : "-"}
                     </TableCell>
                     <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" data-testid={`button-office-menu-${office.id}`}>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleOpenDialog(office)}>
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Editar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => setDeletingOffice(office)}
-                            className="text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Excluir
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() => enterOfficeMutation.mutate(office.id)}
+                          disabled={enterOfficeMutation.isPending || !office.isActive}
+                          data-testid={`button-enter-office-${office.id}`}
+                        >
+                          <ExternalLink className="h-4 w-4 mr-1" />
+                          ABRIR
+                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" data-testid={`button-office-menu-${office.id}`}>
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleOpenDialog(office)}>
+                              <Pencil className="h-4 w-4 mr-2" />
+                              Editar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => setDeletingOffice(office)}
+                              className="text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Excluir
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

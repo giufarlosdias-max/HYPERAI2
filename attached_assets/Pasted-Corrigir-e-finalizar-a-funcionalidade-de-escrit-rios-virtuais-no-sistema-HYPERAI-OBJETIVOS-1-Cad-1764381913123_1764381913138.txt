@@ -1,0 +1,80 @@
+Corrigir e finalizar a funcionalidade de escritórios virtuais no sistema HYPERAI.
+
+OBJETIVOS
+
+1) Cada escritório deve ter seu próprio acesso com email e senha.
+2) O SUPER ADMIN deve ter um botão "ABRIR" para entrar no painel desse escritório.
+3) Notas/Faturas devem ser salvas corretamente sem erro 400.
+
+===============================
+ETAPA 1 — LOGIN DO ESCRITÓRIO
+===============================
+
+Criar entidade "OfficeUser" com os campos:
+- id
+- office_id
+- nome
+- email (único)
+- senha (hash)
+- data_criacao
+
+Criar tela para cadastrar o usuário do escritório ao criar o escritório.
+
+Criar rota backend:
+
+POST /api/office/login
+- Validar email e senha
+- Retornar token JWT
+- Redirecionar o usuário para o painel do escritório
+
+Criar tela de login exclusiva do escritório:
+- Campos: email e senha
+- Não mostrar menus do super admin
+
+===============================
+ETAPA 2 — BOTÃO "ABRIR" NO ESCRITÓRIO
+===============================
+
+Na lista de escritórios do Super Admin, adicionar ao lado de cada escritório:
+
+[ ABRIR ESCRITÓRIO ]
+
+Ao clicar:
+- Autenticar com o token Master
+- Entrar diretamente no painel desse escritório
+- Carregar apenas as faturas e dados desse escritório
+
+SUPER ADMIN pode entrar em qualquer escritório sem senha.
+
+===============================
+ETAPA 3 — CORRIGIR ERRO 400 EM FATURAS
+===============================
+
+Garantir funcionamento completo da rota:
+
+POST /api/invoices/create
+
+Requisitos:
+- Validar todos os campos necessários
+- Criar ID da fatura
+- Salvar no banco corretamente
+- Ao salvar, exibir mensagem: "Fatura salva com sucesso"
+
+Atualizar tela de faturas para:
+- Mostrar lista de faturas criadas
+- Permitir editar
+- Reenviar pelo WhatsApp usando o botão "Salvar + Enviar"
+
+===============================
+ENTREGÁVEIS
+===============================
+
+✔ Tela de login do escritório funcionando
+✔ Escritório com painel próprio
+✔ Botão "ABRIR" na lista de escritórios do Super Admin
+✔ Faturas salvando sem erro
+✔ PDF e envio via WhatsApp mantidos
+✔ Sistema finalmente utilizável
+
+Ao concluir, informe:
+"SISTEMA FINALIZADO — ESCRITÓRIOS ATIVOS"

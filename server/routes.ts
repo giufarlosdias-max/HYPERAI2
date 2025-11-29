@@ -217,6 +217,84 @@ export async function registerRoutes(
   });
 
   // =====================================
+  // OFFICE LOGIN ROUTES
+  // =====================================
+
+  // Office login endpoint - for office owners to login directly
+  app.post("/api/office/login", async (req: any, res) => {
+    try {
+      const { email, password } = req.body;
+
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email e senha são obrigatórios" });
+      }
+
+      // Find office by email
+      const office = await storage.getOfficeByEmail(email);
+      if (!office) {
+        return res.status(401).json({ message: "Credenciais inválidas" });
+      }
+
+      if (!office.isActive) {
+        return res.status(401).json({ message: "Escritório desativado. Entre em contato com o administrador." });
+      }
+
+      if (!office.password) {
+        return res.status(401).json({ message: "Este escritório não possui senha configurada." });
+      }
+
+      const isPasswordValid = await bcrypt.compare(password, office.password);
+      if (!isPasswordValid) {
+        return res.status(401).json({ message: "Credenciais inválidas" });
+      }
+
+      // Create session for office user
+      req.login({ 
+        claims: { 
+          sub: office.id,
+          isOfficeUser: true,
+          officeId: office.id,
+          role: "office_owner"
+        } 
+      }, (err: any) => {
+        if (err) {
+          console.error("Office login session error:", err);
+          return res.status(500).json({ message: "Erro ao criar sessão" });
+        }
+        
+        // Return office data without password
+        const { password: _, ...officeWithoutPassword } = office;
+        res.json({ ...officeWithoutPassword, isOfficeUser: true });
+      });
+    } catch (error) {
+      console.error("Office login error:", error);
+      res.status(500).json({ message: "Erro ao fazer login" });
+    }
+  });
+
+  // Get current office user (for office login sessions)
+  app.get("/api/office/me", async (req: any, res) => {
+    try {
+      const claims = req.user?.claims || req.session?.passport?.user?.claims;
+      
+      if (!claims?.sub || !claims?.isOfficeUser) {
+        return res.status(401).json({ message: "Não autenticado como escritório" });
+      }
+
+      const office = await storage.getOffice(claims.sub);
+      if (!office) {
+        return res.status(404).json({ message: "Escritório não encontrado" });
+      }
+
+      const { password: _, ...officeWithoutPassword } = office;
+      res.json({ ...officeWithoutPassword, isOfficeUser: true });
+    } catch (error) {
+      console.error("Error fetching office user:", error);
+      res.status(500).json({ message: "Erro ao buscar escritório" });
+    }
+  });
+
+  // =====================================
   // CLIENT USERS AUTH ROUTES
   // =====================================
 
@@ -621,6 +699,70 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error linking user to office:", error);
       res.status(500).json({ message: "Falha ao vincular usuário ao escritório" });
+    }
+  });
+
+  // Super Admin enters an office (impersonation)
+  app.post("/api/offices/:id/enter", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const office = await storage.getOffice(req.params.id);
+      if (!office) {
+        return res.status(404).json({ message: "Escritório não encontrado" });
+      }
+
+      if (!office.isActive) {
+        return res.status(400).json({ message: "Este escritório está desativado" });
+      }
+
+      // Create session with office context for Super Admin
+      req.login({ 
+        claims: { 
+          sub: req.user.claims.sub,
+          isOfficeUser: true,
+          officeId: office.id,
+          role: "superadmin_impersonating",
+          originalUserId: req.user.claims.sub
+        } 
+      }, (err: any) => {
+        if (err) {
+          console.error("Enter office session error:", err);
+          return res.status(500).json({ message: "Erro ao entrar no escritório" });
+        }
+        
+        const { password: _, ...officeWithoutPassword } = office;
+        res.json({ ...officeWithoutPassword, isOfficeUser: true, isImpersonating: true });
+      });
+    } catch (error) {
+      console.error("Error entering office:", error);
+      res.status(500).json({ message: "Erro ao entrar no escritório" });
+    }
+  });
+
+  // Exit office impersonation (return to Super Admin mode)
+  app.post("/api/offices/exit", async (req: any, res) => {
+    try {
+      const claims = req.user?.claims || req.session?.passport?.user?.claims;
+      
+      if (!claims?.originalUserId) {
+        return res.status(400).json({ message: "Não está em modo de visualização de escritório" });
+      }
+
+      // Restore original Super Admin session
+      req.login({ 
+        claims: { 
+          sub: claims.originalUserId
+        } 
+      }, (err: any) => {
+        if (err) {
+          console.error("Exit office session error:", err);
+          return res.status(500).json({ message: "Erro ao sair do escritório" });
+        }
+        
+        res.json({ message: "Retornado ao modo Super Admin" });
+      });
+    } catch (error) {
+      console.error("Error exiting office:", error);
+      res.status(500).json({ message: "Erro ao sair do escritório" });
     }
   });
 

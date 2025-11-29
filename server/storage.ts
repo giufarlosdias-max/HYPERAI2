@@ -63,6 +63,7 @@ export interface IStorage {
   // Office operations
   getOffices(): Promise<Office[]>;
   getOffice(id: string): Promise<Office | undefined>;
+  getOfficeByEmail(email: string): Promise<Office | undefined>;
   createOffice(office: InsertOffice): Promise<Office>;
   updateOffice(id: string, office: Partial<InsertOffice>): Promise<Office | undefined>;
   deleteOffice(id: string): Promise<boolean>;
@@ -275,6 +276,11 @@ export class DatabaseStorage implements IStorage {
 
   async getOffice(id: string): Promise<Office | undefined> {
     const [office] = await db.select().from(offices).where(eq(offices.id, id));
+    return office;
+  }
+
+  async getOfficeByEmail(email: string): Promise<Office | undefined> {
+    const [office] = await db.select().from(offices).where(eq(offices.email, email));
     return office;
   }
 
