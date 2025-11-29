@@ -65,6 +65,7 @@ export interface IStorage {
   resetOfficeMonthlyInvoiceCounts(): Promise<void>;
 
   // Buyer operations
+  getAllBuyers(): Promise<Buyer[]>;
   getBuyers(officeId: string): Promise<Buyer[]>;
   getBuyer(id: string, officeId: string): Promise<Buyer | undefined>;
   createBuyer(officeId: string, buyer: InsertBuyer): Promise<Buyer>;
@@ -310,6 +311,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Buyer operations
+  async getAllBuyers(): Promise<Buyer[]> {
+    return await db
+      .select()
+      .from(buyers)
+      .orderBy(desc(buyers.createdAt));
+  }
+
   async getBuyers(officeId: string): Promise<Buyer[]> {
     return await db
       .select()

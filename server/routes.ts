@@ -22,18 +22,18 @@ const isSuperAdmin = async (req: any, res: Response, next: NextFunction) => {
   try {
     const userId = req.user?.claims?.sub;
     if (!userId) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json({ message: "Não autorizado" });
     }
     
     const user = await storage.getUser(userId);
     if (!user || user.role !== "superadmin") {
-      return res.status(403).json({ message: "Super Admin access required" });
+      return res.status(403).json({ message: "Acesso de Super Admin necessário" });
     }
     
     req.userRole = "superadmin";
     next();
   } catch (error) {
-    res.status(500).json({ message: "Authorization error" });
+    res.status(500).json({ message: "Erro de autorização" });
   }
 };
 
@@ -41,12 +41,12 @@ const isOfficeUser = async (req: any, res: Response, next: NextFunction) => {
   try {
     const userId = req.user?.claims?.sub;
     if (!userId) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json({ message: "Não autorizado" });
     }
     
     const user = await storage.getUser(userId);
     if (!user) {
-      return res.status(401).json({ message: "User not found" });
+      return res.status(401).json({ message: "Usuário não encontrado" });
     }
     
     if (user.role === "superadmin") {
@@ -57,12 +57,12 @@ const isOfficeUser = async (req: any, res: Response, next: NextFunction) => {
       req.userRole = "office";
       req.officeId = user.officeId;
     } else {
-      return res.status(403).json({ message: "Office access required" });
+      return res.status(403).json({ message: "Acesso ao escritório necessário" });
     }
     
     next();
   } catch (error) {
-    res.status(500).json({ message: "Authorization error" });
+    res.status(500).json({ message: "Erro de autorização" });
   }
 };
 
@@ -94,7 +94,7 @@ export async function registerRoutes(
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
+      res.status(500).json({ message: "Falha ao buscar usuário" });
     }
   });
 
@@ -105,7 +105,7 @@ export async function registerRoutes(
       const user = await storage.getUser(userId);
       
       if (!user) {
-        return res.status(404).json({ message: "User not found" });
+        return res.status(404).json({ message: "Usuário não encontrado" });
       }
       
       // Check if there are any super admins already
@@ -113,14 +113,14 @@ export async function registerRoutes(
       const existingSuperAdmin = allUsers.find(u => u.role === "superadmin");
       
       if (existingSuperAdmin && existingSuperAdmin.id !== userId) {
-        return res.status(403).json({ message: "Super Admin already exists" });
+        return res.status(403).json({ message: "Super Admin já existe" });
       }
       
       const updatedUser = await storage.updateUserRole(userId, "superadmin");
       res.json(updatedUser);
     } catch (error) {
       console.error("Error making super admin:", error);
-      res.status(500).json({ message: "Failed to update user role" });
+      res.status(500).json({ message: "Falha ao atualizar função do usuário" });
     }
   });
 
@@ -226,7 +226,7 @@ export async function registerRoutes(
       res.json(stats);
     } catch (error) {
       console.error("Error fetching admin dashboard stats:", error);
-      res.status(500).json({ message: "Failed to fetch dashboard stats" });
+      res.status(500).json({ message: "Falha ao buscar estatísticas do painel" });
     }
   });
 
@@ -234,13 +234,13 @@ export async function registerRoutes(
   app.get("/api/dashboard/office-stats", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       const stats = await storage.getOfficeDashboardStats(req.officeId);
       res.json(stats);
     } catch (error) {
       console.error("Error fetching office dashboard stats:", error);
-      res.status(500).json({ message: "Failed to fetch dashboard stats" });
+      res.status(500).json({ message: "Falha ao buscar estatísticas do painel" });
     }
   });
 
@@ -254,7 +254,7 @@ export async function registerRoutes(
       res.json(plans);
     } catch (error) {
       console.error("Error fetching plans:", error);
-      res.status(500).json({ message: "Failed to fetch plans" });
+      res.status(500).json({ message: "Falha ao buscar planos" });
     }
   });
 
@@ -268,7 +268,7 @@ export async function registerRoutes(
       res.json(offices);
     } catch (error) {
       console.error("Error fetching offices:", error);
-      res.status(500).json({ message: "Failed to fetch offices" });
+      res.status(500).json({ message: "Falha ao buscar escritórios" });
     }
   });
 
@@ -276,7 +276,7 @@ export async function registerRoutes(
     try {
       const office = await storage.getOffice(req.params.id);
       if (!office) {
-        return res.status(404).json({ message: "Office not found" });
+        return res.status(404).json({ message: "Escritório não encontrado" });
       }
       
       // Include settings
@@ -284,7 +284,7 @@ export async function registerRoutes(
       res.json({ ...office, settings });
     } catch (error) {
       console.error("Error fetching office:", error);
-      res.status(500).json({ message: "Failed to fetch office" });
+      res.status(500).json({ message: "Falha ao buscar escritório" });
     }
   });
 
@@ -298,7 +298,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: error.errors[0].message });
       }
       console.error("Error creating office:", error);
-      res.status(500).json({ message: "Failed to create office" });
+      res.status(500).json({ message: "Falha ao criar escritório" });
     }
   });
 
@@ -307,7 +307,7 @@ export async function registerRoutes(
       const validatedData = insertOfficeSchema.partial().parse(req.body);
       const office = await storage.updateOffice(req.params.id, validatedData);
       if (!office) {
-        return res.status(404).json({ message: "Office not found" });
+        return res.status(404).json({ message: "Escritório não encontrado" });
       }
       res.json(office);
     } catch (error) {
@@ -315,7 +315,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: error.errors[0].message });
       }
       console.error("Error updating office:", error);
-      res.status(500).json({ message: "Failed to update office" });
+      res.status(500).json({ message: "Falha ao atualizar escritório" });
     }
   });
 
@@ -323,12 +323,12 @@ export async function registerRoutes(
     try {
       const deleted = await storage.deleteOffice(req.params.id);
       if (!deleted) {
-        return res.status(404).json({ message: "Office not found" });
+        return res.status(404).json({ message: "Escritório não encontrado" });
       }
       res.status(204).send();
     } catch (error) {
       console.error("Error deleting office:", error);
-      res.status(500).json({ message: "Failed to delete office" });
+      res.status(500).json({ message: "Falha ao excluir escritório" });
     }
   });
 
@@ -337,17 +337,17 @@ export async function registerRoutes(
     try {
       const { userId } = req.body;
       if (!userId) {
-        return res.status(400).json({ message: "User ID required" });
+        return res.status(400).json({ message: "ID do Usuário obrigatório" });
       }
       
       const user = await storage.updateUserRole(userId, "office", req.params.id);
       if (!user) {
-        return res.status(404).json({ message: "User not found" });
+        return res.status(404).json({ message: "Usuário não encontrado" });
       }
       res.json(user);
     } catch (error) {
       console.error("Error linking user to office:", error);
-      res.status(500).json({ message: "Failed to link user to office" });
+      res.status(500).json({ message: "Falha ao vincular usuário ao escritório" });
     }
   });
 
@@ -357,37 +357,42 @@ export async function registerRoutes(
 
   app.get("/api/buyers", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
+      if (req.userRole === "superadmin" && !req.officeId) {
+        // Super admin vendo todos os compradores
+        const buyers = await storage.getAllBuyers();
+        return res.json(buyers);
+      }
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       const buyers = await storage.getBuyers(req.officeId);
       res.json(buyers);
     } catch (error) {
       console.error("Error fetching buyers:", error);
-      res.status(500).json({ message: "Failed to fetch buyers" });
+      res.status(500).json({ message: "Falha ao buscar compradores" });
     }
   });
 
   app.get("/api/buyers/:id", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       const buyer = await storage.getBuyer(req.params.id, req.officeId);
       if (!buyer) {
-        return res.status(404).json({ message: "Buyer not found" });
+        return res.status(404).json({ message: "Comprador não encontrado" });
       }
       res.json(buyer);
     } catch (error) {
       console.error("Error fetching buyer:", error);
-      res.status(500).json({ message: "Failed to fetch buyer" });
+      res.status(500).json({ message: "Falha ao buscar comprador" });
     }
   });
 
   app.post("/api/buyers", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       const validatedData = insertBuyerSchema.parse(req.body);
       const buyer = await storage.createBuyer(req.officeId, validatedData);
@@ -397,19 +402,19 @@ export async function registerRoutes(
         return res.status(400).json({ message: error.errors[0].message });
       }
       console.error("Error creating buyer:", error);
-      res.status(500).json({ message: "Failed to create buyer" });
+      res.status(500).json({ message: "Falha ao criar comprador" });
     }
   });
 
   app.patch("/api/buyers/:id", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       const validatedData = insertBuyerSchema.partial().parse(req.body);
       const buyer = await storage.updateBuyer(req.params.id, req.officeId, validatedData);
       if (!buyer) {
-        return res.status(404).json({ message: "Buyer not found" });
+        return res.status(404).json({ message: "Comprador não encontrado" });
       }
       res.json(buyer);
     } catch (error) {
@@ -417,23 +422,23 @@ export async function registerRoutes(
         return res.status(400).json({ message: error.errors[0].message });
       }
       console.error("Error updating buyer:", error);
-      res.status(500).json({ message: "Failed to update buyer" });
+      res.status(500).json({ message: "Falha ao atualizar comprador" });
     }
   });
 
   app.delete("/api/buyers/:id", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       const deleted = await storage.deleteBuyer(req.params.id, req.officeId);
       if (!deleted) {
-        return res.status(404).json({ message: "Buyer not found" });
+        return res.status(404).json({ message: "Comprador não encontrado" });
       }
       res.status(204).send();
     } catch (error) {
       console.error("Error deleting buyer:", error);
-      res.status(500).json({ message: "Failed to delete buyer" });
+      res.status(500).json({ message: "Falha ao excluir comprador" });
     }
   });
 
@@ -453,25 +458,25 @@ export async function registerRoutes(
       }
       
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       
       const invoices = await storage.getInvoicesByOffice(req.officeId, limit);
       res.json(invoices);
     } catch (error) {
       console.error("Error fetching invoices:", error);
-      res.status(500).json({ message: "Failed to fetch invoices" });
+      res.status(500).json({ message: "Falha ao buscar faturas" });
     }
   });
 
   app.get("/api/invoices/:id", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       const invoice = await storage.getInvoice(req.params.id, req.officeId);
       if (!invoice) {
-        return res.status(404).json({ message: "Invoice not found" });
+        return res.status(404).json({ message: "Fatura não encontrada" });
       }
       
       // Get invoice items
@@ -479,20 +484,20 @@ export async function registerRoutes(
       res.json({ ...invoice, items });
     } catch (error) {
       console.error("Error fetching invoice:", error);
-      res.status(500).json({ message: "Failed to fetch invoice" });
+      res.status(500).json({ message: "Falha ao buscar fatura" });
     }
   });
 
   app.post("/api/invoices", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
 
       // Check plan limits
       const office = await storage.getOffice(req.officeId);
       if (!office) {
-        return res.status(404).json({ message: "Office not found" });
+        return res.status(404).json({ message: "Escritório não encontrado" });
       }
 
       const plan = await storage.getPlan(office.planId || "starter");
@@ -500,7 +505,7 @@ export async function registerRoutes(
         const invoicesThisMonth = office.invoicesUsedThisMonth || 0;
         if (invoicesThisMonth >= plan.monthlyLimit) {
           return res.status(403).json({
-            message: "Monthly invoice limit reached. Please upgrade your plan.",
+            message: "Limite mensal de faturas atingido. Atualize seu plano.",
           });
         }
       }
@@ -573,14 +578,14 @@ export async function registerRoutes(
         return res.status(400).json({ message: error.errors[0].message });
       }
       console.error("Error creating invoice:", error);
-      res.status(500).json({ message: "Failed to create invoice" });
+      res.status(500).json({ message: "Falha ao criar fatura" });
     }
   });
 
   app.patch("/api/invoices/:id", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
 
       // Get current invoice to check status change
@@ -603,7 +608,7 @@ export async function registerRoutes(
       const validatedData = insertInvoiceSchema.partial().parse(requestData);
       const invoice = await storage.updateInvoice(req.params.id, req.officeId, validatedData);
       if (!invoice) {
-        return res.status(404).json({ message: "Invoice not found" });
+        return res.status(404).json({ message: "Fatura não encontrada" });
       }
 
       // Update invoice items if provided
@@ -644,19 +649,19 @@ export async function registerRoutes(
         return res.status(400).json({ message: error.errors[0].message });
       }
       console.error("Error updating invoice:", error);
-      res.status(500).json({ message: "Failed to update invoice" });
+      res.status(500).json({ message: "Falha ao atualizar fatura" });
     }
   });
 
   app.delete("/api/invoices/:id", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       
       const deleted = await storage.deleteInvoice(req.params.id, req.officeId);
       if (!deleted) {
-        return res.status(404).json({ message: "Invoice not found" });
+        return res.status(404).json({ message: "Fatura não encontrada" });
       }
 
       // Decrement invoice count
@@ -665,7 +670,7 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       console.error("Error deleting invoice:", error);
-      res.status(500).json({ message: "Failed to delete invoice" });
+      res.status(500).json({ message: "Falha ao excluir fatura" });
     }
   });
 
@@ -673,22 +678,22 @@ export async function registerRoutes(
   app.get("/api/invoices/:id/pdf", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       
       const invoice = await storage.getInvoice(req.params.id, req.officeId);
       if (!invoice) {
-        return res.status(404).json({ message: "Invoice not found" });
+        return res.status(404).json({ message: "Fatura não encontrada" });
       }
 
       const buyer = await storage.getBuyer(invoice.buyerId, req.officeId);
       if (!buyer) {
-        return res.status(404).json({ message: "Buyer not found" });
+        return res.status(404).json({ message: "Comprador não encontrado" });
       }
 
       const office = await storage.getOffice(req.officeId);
       if (!office) {
-        return res.status(404).json({ message: "Office not found" });
+        return res.status(404).json({ message: "Escritório não encontrado" });
       }
 
       const items = await storage.getInvoiceItems(req.params.id);
@@ -710,7 +715,7 @@ export async function registerRoutes(
       res.send(pdfBuffer);
     } catch (error) {
       console.error("Error generating invoice PDF:", error);
-      res.status(500).json({ message: "Failed to generate PDF" });
+      res.status(500).json({ message: "Falha ao gerar PDF" });
     }
   });
 
@@ -718,12 +723,12 @@ export async function registerRoutes(
   app.post("/api/invoices/:id/send", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       
       const invoice = await storage.getInvoice(req.params.id, req.officeId);
       if (!invoice) {
-        return res.status(404).json({ message: "Invoice not found" });
+        return res.status(404).json({ message: "Fatura não encontrada" });
       }
 
       // Update status to pending and set sentAt
@@ -733,12 +738,12 @@ export async function registerRoutes(
       });
 
       res.json({ 
-        message: "Invoice sent successfully",
+        message: "Fatura enviada com sucesso",
         sentAt: new Date(),
       });
     } catch (error) {
       console.error("Error sending invoice:", error);
-      res.status(500).json({ message: "Failed to send invoice" });
+      res.status(500).json({ message: "Falha ao enviar fatura" });
     }
   });
 
@@ -750,7 +755,7 @@ export async function registerRoutes(
   app.get("/api/analytics", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       
       const invoices = await storage.getInvoicesByOffice(req.officeId);
@@ -839,7 +844,7 @@ export async function registerRoutes(
       });
     } catch (error) {
       console.error("Error fetching analytics:", error);
-      res.status(500).json({ message: "Failed to fetch analytics" });
+      res.status(500).json({ message: "Falha ao buscar análises" });
     }
   });
 
@@ -851,14 +856,14 @@ export async function registerRoutes(
       }
       
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       
       const reports = await storage.getReports(req.officeId, "office");
       res.json(reports);
     } catch (error) {
       console.error("Error fetching reports:", error);
-      res.status(500).json({ message: "Failed to fetch reports" });
+      res.status(500).json({ message: "Falha ao buscar relatórios" });
     }
   });
 
@@ -868,7 +873,7 @@ export async function registerRoutes(
       const ownerType = req.userRole === "superadmin" ? "superadmin" : "office";
       
       if (!ownerId) {
-        return res.status(400).json({ message: "Owner ID required" });
+        return res.status(400).json({ message: "ID do Proprietário obrigatório" });
       }
       
       const reportData = {
@@ -885,7 +890,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: error.errors[0].message });
       }
       console.error("Error creating report:", error);
-      res.status(500).json({ message: "Failed to create report" });
+      res.status(500).json({ message: "Falha ao criar relatório" });
     }
   });
 
@@ -893,12 +898,12 @@ export async function registerRoutes(
     try {
       const deleted = await storage.deleteReport(req.params.id);
       if (!deleted) {
-        return res.status(404).json({ message: "Report not found" });
+        return res.status(404).json({ message: "Relatório não encontrado" });
       }
       res.status(204).send();
     } catch (error) {
       console.error("Error deleting report:", error);
-      res.status(500).json({ message: "Failed to delete report" });
+      res.status(500).json({ message: "Falha ao excluir relatório" });
     }
   });
 
@@ -910,7 +915,7 @@ export async function registerRoutes(
   app.get("/api/settings/office", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       
       const settings = await storage.getOfficeSettings(req.officeId);
@@ -919,14 +924,14 @@ export async function registerRoutes(
       res.json({ settings, office });
     } catch (error) {
       console.error("Error fetching office settings:", error);
-      res.status(500).json({ message: "Failed to fetch settings" });
+      res.status(500).json({ message: "Falha ao buscar configurações" });
     }
   });
 
   app.patch("/api/settings/office", isAuthenticated, isOfficeUser, async (req: any, res) => {
     try {
       if (!req.officeId) {
-        return res.status(400).json({ message: "Office ID required" });
+        return res.status(400).json({ message: "ID do Escritório obrigatório" });
       }
       
       const { officeData, settingsData } = req.body;
@@ -951,7 +956,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: error.errors[0].message });
       }
       console.error("Error updating office settings:", error);
-      res.status(500).json({ message: "Failed to update settings" });
+      res.status(500).json({ message: "Falha ao atualizar configurações" });
     }
   });
 
@@ -962,7 +967,7 @@ export async function registerRoutes(
       res.json(settings);
     } catch (error) {
       console.error("Error fetching system settings:", error);
-      res.status(500).json({ message: "Failed to fetch settings" });
+      res.status(500).json({ message: "Falha ao buscar configurações" });
     }
   });
 
@@ -976,7 +981,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: error.errors[0].message });
       }
       console.error("Error updating system settings:", error);
-      res.status(500).json({ message: "Failed to update settings" });
+      res.status(500).json({ message: "Falha ao atualizar configurações" });
     }
   });
 
@@ -1002,7 +1007,7 @@ export async function registerRoutes(
       });
     } catch (error) {
       console.error("Error fetching notification status:", error);
-      res.status(500).json({ message: "Failed to fetch notification status" });
+      res.status(500).json({ message: "Falha ao buscar status de notificação" });
     }
   });
   
@@ -1011,16 +1016,16 @@ export async function registerRoutes(
       const { invoiceId } = req.body;
       
       if (!invoiceId || !req.officeId) {
-        return res.status(400).json({ message: "Invoice ID and Office ID required" });
+        return res.status(400).json({ message: "ID da Fatura e ID do Escritório obrigatórios" });
       }
       
       const invoice = await storage.getInvoice(invoiceId, req.officeId);
       if (!invoice) {
-        return res.status(404).json({ message: "Invoice not found" });
+        return res.status(404).json({ message: "Fatura não encontrada" });
       }
       
       if (!invoice.buyerId) {
-        return res.status(400).json({ message: "Invoice has no associated buyer" });
+        return res.status(400).json({ message: "Fatura não possui comprador associado" });
       }
       
       const buyer = await storage.getBuyer(invoice.buyerId, req.officeId);
@@ -1030,7 +1035,7 @@ export async function registerRoutes(
       
       const office = await storage.getOffice(req.officeId);
       if (!office) {
-        return res.status(404).json({ message: "Office not found" });
+        return res.status(404).json({ message: "Escritório não encontrado" });
       }
       
       const settings = await storage.getOfficeSettings(req.officeId);
@@ -1072,7 +1077,7 @@ export async function registerRoutes(
       }
     } catch (error) {
       console.error("Error sending reminder:", error);
-      res.status(500).json({ message: "Failed to send reminder" });
+      res.status(500).json({ message: "Falha ao enviar lembrete" });
     }
   });
 
@@ -1095,7 +1100,7 @@ export async function registerRoutes(
       }
     } catch (error) {
       console.error("Error sending test message:", error);
-      res.status(500).json({ message: "Failed to send test message" });
+      res.status(500).json({ message: "Falha ao enviar mensagem de teste" });
     }
   });
 
@@ -1112,7 +1117,7 @@ export async function registerRoutes(
       res.json(limit ? clients.slice(0, limit) : clients);
     } catch (error) {
       console.error("Error fetching clients:", error);
-      res.status(500).json({ message: "Failed to fetch clients" });
+      res.status(500).json({ message: "Falha ao buscar clientes" });
     }
   });
 
@@ -1121,12 +1126,12 @@ export async function registerRoutes(
       const userId = req.user.claims.sub;
       const client = await storage.getClient(req.params.id, userId);
       if (!client) {
-        return res.status(404).json({ message: "Client not found" });
+        return res.status(404).json({ message: "Cliente não encontrado" });
       }
       res.json(client);
     } catch (error) {
       console.error("Error fetching client:", error);
-      res.status(500).json({ message: "Failed to fetch client" });
+      res.status(500).json({ message: "Falha ao buscar cliente" });
     }
   });
 
@@ -1141,7 +1146,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: error.errors[0].message });
       }
       console.error("Error creating client:", error);
-      res.status(500).json({ message: "Failed to create client" });
+      res.status(500).json({ message: "Falha ao criar cliente" });
     }
   });
 
@@ -1151,7 +1156,7 @@ export async function registerRoutes(
       const validatedData = insertClientSchema.partial().parse(req.body);
       const client = await storage.updateClient(req.params.id, userId, validatedData);
       if (!client) {
-        return res.status(404).json({ message: "Client not found" });
+        return res.status(404).json({ message: "Cliente não encontrado" });
       }
       res.json(client);
     } catch (error) {
@@ -1159,7 +1164,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: error.errors[0].message });
       }
       console.error("Error updating client:", error);
-      res.status(500).json({ message: "Failed to update client" });
+      res.status(500).json({ message: "Falha ao atualizar cliente" });
     }
   });
 
@@ -1168,12 +1173,12 @@ export async function registerRoutes(
       const userId = req.user.claims.sub;
       const deleted = await storage.deleteClient(req.params.id, userId);
       if (!deleted) {
-        return res.status(404).json({ message: "Client not found" });
+        return res.status(404).json({ message: "Cliente não encontrado" });
       }
       res.status(204).send();
     } catch (error) {
       console.error("Error deleting client:", error);
-      res.status(500).json({ message: "Failed to delete client" });
+      res.status(500).json({ message: "Falha ao excluir cliente" });
     }
   });
 
@@ -1267,7 +1272,7 @@ export async function registerRoutes(
       // Check if webhook is enabled
       const settings = await storage.getSystemSettings();
       if (!settings?.webhookInvoiceCreatedEnabled) {
-        return res.status(403).json({ message: "Webhook is disabled" });
+        return res.status(403).json({ message: "Webhook está desabilitado" });
       }
 
       // Validate input
@@ -1283,19 +1288,19 @@ export async function registerRoutes(
       );
 
       res.status(success ? 200 : 502).json({
-        message: success ? "Webhook forwarded successfully" : "Failed to forward webhook",
+        message: success ? "Webhook encaminhado com sucesso" : "Falha ao encaminhar webhook",
         logId: log.id,
         timestamp: new Date().toISOString(),
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
-          message: "Invalid payload",
+          message: "Payload inválido",
           errors: error.errors,
         });
       }
       console.error("Error processing invoice-created webhook:", error);
-      res.status(500).json({ message: "Failed to process webhook" });
+      res.status(500).json({ message: "Falha ao processar webhook" });
     }
   });
 
@@ -1305,7 +1310,7 @@ export async function registerRoutes(
       // Check if webhook is enabled
       const settings = await storage.getSystemSettings();
       if (!settings?.webhookInvoiceStatusEnabled) {
-        return res.status(403).json({ message: "Webhook is disabled" });
+        return res.status(403).json({ message: "Webhook está desabilitado" });
       }
 
       // Validate input
@@ -1333,7 +1338,7 @@ export async function registerRoutes(
         });
       }
       console.error("Error processing invoice-status webhook:", error);
-      res.status(500).json({ message: "Failed to process webhook" });
+      res.status(500).json({ message: "Falha ao processar webhook" });
     }
   });
 
@@ -1343,7 +1348,7 @@ export async function registerRoutes(
       // Check if webhook is enabled
       const settings = await storage.getSystemSettings();
       if (!settings?.webhookInvoiceOverdueEnabled) {
-        return res.status(403).json({ message: "Webhook is disabled" });
+        return res.status(403).json({ message: "Webhook está desabilitado" });
       }
 
       // Validate input
@@ -1371,7 +1376,7 @@ export async function registerRoutes(
         });
       }
       console.error("Error processing invoice-overdue webhook:", error);
-      res.status(500).json({ message: "Failed to process webhook" });
+      res.status(500).json({ message: "Falha ao processar webhook" });
     }
   });
 
@@ -1383,7 +1388,7 @@ export async function registerRoutes(
       res.json(logs);
     } catch (error) {
       console.error("Error fetching webhook logs:", error);
-      res.status(500).json({ message: "Failed to fetch webhook logs" });
+      res.status(500).json({ message: "Falha ao buscar logs de webhook" });
     }
   });
 
