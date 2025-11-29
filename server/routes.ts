@@ -1079,6 +1079,57 @@ export async function registerRoutes(
   });
 
   // =====================================
+  // WHATSAPP BOT ROUTES
+  // =====================================
+
+  app.post("/api/whatsapp/webhook", async (req: any, res) => {
+    try {
+      const { phone, message, messageId } = req.body;
+      
+      if (!phone || !message) {
+        return res.status(400).json({ message: "phone e message são obrigatórios" });
+      }
+      
+      const { whatsappBot } = await import("./whatsapp-bot");
+      await whatsappBot.handleWebhook({ phone, message, messageId });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error processing WhatsApp webhook:", error);
+      res.status(500).json({ message: "Erro ao processar webhook" });
+    }
+  });
+
+  app.get("/api/whatsapp/commands", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { whatsappBot } = await import("./whatsapp-bot");
+      const commands = whatsappBot.getCommands();
+      res.json(commands);
+    } catch (error) {
+      console.error("Error fetching bot commands:", error);
+      res.status(500).json({ message: "Erro ao buscar comandos" });
+    }
+  });
+
+  app.post("/api/whatsapp/test-command", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { phone, command } = req.body;
+      
+      if (!phone || !command) {
+        return res.status(400).json({ message: "phone e command são obrigatórios" });
+      }
+      
+      const { whatsappBot } = await import("./whatsapp-bot");
+      const result = await whatsappBot.processCommand(phone, command);
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error testing bot command:", error);
+      res.status(500).json({ message: "Erro ao testar comando" });
+    }
+  });
+
+  // =====================================
   // OFFICES ROUTES (Super Admin only)
   // =====================================
 
