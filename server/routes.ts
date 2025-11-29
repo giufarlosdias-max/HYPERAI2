@@ -40,12 +40,29 @@ const isSuperAdmin = async (req: any, res: Response, next: NextFunction) => {
 
 const isOfficeUser = async (req: any, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.claims?.sub;
-    if (!userId) {
+    const claims = req.user?.claims;
+    if (!claims?.sub) {
       return res.status(401).json({ message: "Não autorizado" });
     }
     
-    const user = await storage.getUser(userId);
+    // Check if this is a Super Admin impersonating an office
+    if (claims.isOfficeUser && claims.officeId && claims.role === "superadmin_impersonating") {
+      req.userRole = "superadmin_impersonating";
+      req.officeId = claims.officeId;
+      req.isImpersonating = true;
+      return next();
+    }
+    
+    // Check for direct office login (office owner logged in)
+    if (claims.isOfficeUser && claims.sub && !claims.officeId) {
+      // Office owner login - sub is the office ID
+      req.userRole = "office";
+      req.officeId = claims.sub;
+      return next();
+    }
+    
+    // Regular user/admin flow
+    const user = await storage.getUser(claims.sub);
     if (!user) {
       return res.status(401).json({ message: "Usuário não encontrado" });
     }
@@ -277,17 +294,25 @@ export async function registerRoutes(
     try {
       const claims = req.user?.claims || req.session?.passport?.user?.claims;
       
-      if (!claims?.sub || !claims?.isOfficeUser) {
+      if (!claims?.isOfficeUser) {
         return res.status(401).json({ message: "Não autenticado como escritório" });
       }
 
-      const office = await storage.getOffice(claims.sub);
+      // For impersonation, use officeId; for direct office login, use sub
+      const officeId = claims.officeId || claims.sub;
+      const isImpersonating = !!claims.officeId && claims.role === "superadmin_impersonating";
+
+      const office = await storage.getOffice(officeId);
       if (!office) {
         return res.status(404).json({ message: "Escritório não encontrado" });
       }
 
       const { password: _, ...officeWithoutPassword } = office;
-      res.json({ ...officeWithoutPassword, isOfficeUser: true });
+      res.json({ 
+        ...officeWithoutPassword, 
+        isOfficeUser: true,
+        isImpersonating
+      });
     } catch (error) {
       console.error("Error fetching office user:", error);
       res.status(500).json({ message: "Erro ao buscar escritório" });
