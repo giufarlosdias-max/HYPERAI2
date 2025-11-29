@@ -12,8 +12,9 @@ import {
   insertReportSchema,
   insertOfficeSettingsSchema,
   insertSystemSettingsSchema,
+  insertAdminInvoiceSchema,
 } from "@shared/schema";
-import type { InvoiceWithBuyer } from "@shared/schema";
+import type { InvoiceWithBuyer, AdminInvoice } from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 
@@ -1647,6 +1648,266 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching webhook logs:", error);
       res.status(500).json({ message: "Falha ao buscar logs de webhook" });
+    }
+  });
+
+  // =====================================
+  // ADMIN INVOICES ROUTES (Super Admin personal invoices)
+  // =====================================
+
+  // Get all admin invoices
+  app.get("/api/admin-invoices", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const invoices = await storage.getAdminInvoices();
+      res.json(invoices);
+    } catch (error) {
+      console.error("Error fetching admin invoices:", error);
+      res.status(500).json({ message: "Falha ao buscar faturas" });
+    }
+  });
+
+  // Get single admin invoice
+  app.get("/api/admin-invoices/:id", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const invoice = await storage.getAdminInvoice(req.params.id);
+      if (!invoice) {
+        return res.status(404).json({ message: "Fatura não encontrada" });
+      }
+      res.json(invoice);
+    } catch (error) {
+      console.error("Error fetching admin invoice:", error);
+      res.status(500).json({ message: "Falha ao buscar fatura" });
+    }
+  });
+
+  // Get next invoice number
+  app.get("/api/admin-invoices-next-number", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const nextNumber = await storage.getNextAdminInvoiceNumber();
+      res.json({ invoiceNumber: nextNumber });
+    } catch (error) {
+      console.error("Error getting next invoice number:", error);
+      res.status(500).json({ message: "Falha ao gerar número da fatura" });
+    }
+  });
+
+  // Get monthly sales data for chart
+  app.get("/api/admin-invoices-monthly-sales", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const sales = await storage.getAdminInvoicesMonthlySales();
+      res.json(sales);
+    } catch (error) {
+      console.error("Error fetching monthly sales:", error);
+      res.status(500).json({ message: "Falha ao buscar dados de vendas" });
+    }
+  });
+
+  // Create admin invoice
+  app.post("/api/admin-invoices", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const validatedData = insertAdminInvoiceSchema.parse(req.body);
+      const invoice = await storage.createAdminInvoice(validatedData);
+      res.status(201).json(invoice);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: error.errors[0].message });
+      }
+      console.error("Error creating admin invoice:", error);
+      res.status(500).json({ message: "Falha ao criar fatura" });
+    }
+  });
+
+  // Update admin invoice
+  app.patch("/api/admin-invoices/:id", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const validatedData = insertAdminInvoiceSchema.partial().parse(req.body);
+      const invoice = await storage.updateAdminInvoice(req.params.id, validatedData);
+      if (!invoice) {
+        return res.status(404).json({ message: "Fatura não encontrada" });
+      }
+      res.json(invoice);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: error.errors[0].message });
+      }
+      console.error("Error updating admin invoice:", error);
+      res.status(500).json({ message: "Falha ao atualizar fatura" });
+    }
+  });
+
+  // Delete admin invoice
+  app.delete("/api/admin-invoices/:id", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const deleted = await storage.deleteAdminInvoice(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Fatura não encontrada" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting admin invoice:", error);
+      res.status(500).json({ message: "Falha ao excluir fatura" });
+    }
+  });
+
+  // Generate PDF for admin invoice
+  app.get("/api/admin-invoices/:id/pdf", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const invoice = await storage.getAdminInvoice(req.params.id);
+      if (!invoice) {
+        return res.status(404).json({ message: "Fatura não encontrada" });
+      }
+
+      // Generate simple PDF for admin invoice
+      const PDFDocument = (await import("pdfkit")).default;
+      const doc = new PDFDocument({ size: "A4", margin: 50 });
+
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename=fatura-${invoice.invoiceNumber}.pdf`
+      );
+
+      doc.pipe(res);
+
+      // Header
+      doc.fontSize(24).font("Helvetica-Bold").text("HYPERAI", { align: "center" });
+      doc.fontSize(10).font("Helvetica").text("AmbnTech - Sua Empresa na Palma da Mão", { align: "center" });
+      doc.moveDown(2);
+
+      // Invoice Info
+      doc.fontSize(16).font("Helvetica-Bold").text(`Fatura #${invoice.invoiceNumber}`);
+      doc.moveDown(0.5);
+      doc.fontSize(10).font("Helvetica");
+      doc.text(`Data: ${new Date(invoice.createdAt!).toLocaleDateString("pt-BR")}`);
+      if (invoice.dueDate) {
+        doc.text(`Vencimento: ${new Date(invoice.dueDate).toLocaleDateString("pt-BR")}`);
+      }
+      doc.moveDown(1);
+
+      // Client Info
+      doc.fontSize(12).font("Helvetica-Bold").text("Dados do Cliente");
+      doc.fontSize(10).font("Helvetica");
+      doc.text(`Nome: ${invoice.clientName}`);
+      if (invoice.clientCpf) doc.text(`CPF/CNPJ: ${invoice.clientCpf}`);
+      if (invoice.clientWhatsapp) doc.text(`WhatsApp: ${invoice.clientWhatsapp}`);
+      if (invoice.clientAddress) doc.text(`Endereço: ${invoice.clientAddress}`);
+      doc.moveDown(1);
+
+      // Product Info
+      doc.fontSize(12).font("Helvetica-Bold").text("Descrição");
+      doc.moveDown(0.5);
+      
+      // Table header
+      doc.fontSize(10).font("Helvetica-Bold");
+      const tableTop = doc.y;
+      doc.text("Produto", 50, tableTop);
+      doc.text("Qtd", 300, tableTop);
+      doc.text("Valor Unit.", 350, tableTop);
+      doc.text("Total", 450, tableTop);
+      
+      // Table row
+      doc.font("Helvetica");
+      const rowTop = tableTop + 20;
+      doc.text(invoice.productName, 50, rowTop);
+      doc.text(String(invoice.quantity), 300, rowTop);
+      doc.text(`R$ ${parseFloat(invoice.unitPrice).toFixed(2)}`, 350, rowTop);
+      doc.text(`R$ ${parseFloat(invoice.total).toFixed(2)}`, 450, rowTop);
+
+      // Divider line
+      doc.moveTo(50, rowTop + 30).lineTo(550, rowTop + 30).stroke();
+
+      // Total
+      doc.moveDown(3);
+      doc.fontSize(14).font("Helvetica-Bold");
+      doc.text(`TOTAL: R$ ${parseFloat(invoice.total).toFixed(2)}`, { align: "right" });
+
+      if (invoice.installments && invoice.installments > 1) {
+        const installmentValue = parseFloat(invoice.total) / invoice.installments;
+        doc.fontSize(10).font("Helvetica");
+        doc.text(`${invoice.installments}x de R$ ${installmentValue.toFixed(2)}`, { align: "right" });
+      }
+
+      // Status
+      doc.moveDown(2);
+      const statusMap: Record<string, string> = {
+        open: "EM ABERTO",
+        paid: "PAGO",
+        overdue: "VENCIDO",
+        cancelled: "CANCELADO",
+      };
+      doc.fontSize(12).font("Helvetica-Bold").text(`Status: ${statusMap[invoice.status] || invoice.status}`, { align: "center" });
+
+      // Footer
+      doc.fontSize(8).font("Helvetica").text(
+        "Documento gerado automaticamente pelo sistema HYPERAI",
+        50,
+        doc.page.height - 50,
+        { align: "center" }
+      );
+
+      doc.end();
+    } catch (error) {
+      console.error("Error generating admin invoice PDF:", error);
+      res.status(500).json({ message: "Falha ao gerar PDF" });
+    }
+  });
+
+  // Send admin invoice via WhatsApp
+  app.post("/api/admin-invoices/:id/send-whatsapp", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const invoice = await storage.getAdminInvoice(req.params.id);
+      if (!invoice) {
+        return res.status(404).json({ message: "Fatura não encontrada" });
+      }
+
+      if (!invoice.clientWhatsapp) {
+        return res.status(400).json({ message: "Cliente não possui WhatsApp cadastrado" });
+      }
+
+      const { sendMessage } = await import("./whatsappService");
+      
+      const dueDateStr = invoice.dueDate 
+        ? new Date(invoice.dueDate).toLocaleDateString("pt-BR")
+        : "Não definido";
+
+      const statusMap: Record<string, string> = {
+        open: "Em Aberto",
+        paid: "Pago",
+        overdue: "Vencido",
+        cancelled: "Cancelado",
+      };
+
+      const message = `🧾 *FATURA HYPERAI*
+
+Olá, ${invoice.clientName}!
+
+Segue os dados da sua fatura:
+
+📋 *Número:* ${invoice.invoiceNumber}
+📦 *Produto:* ${invoice.productName}
+📊 *Quantidade:* ${invoice.quantity}
+💰 *Valor:* R$ ${parseFloat(invoice.total).toFixed(2)}
+📅 *Vencimento:* ${dueDateStr}
+📌 *Status:* ${statusMap[invoice.status] || invoice.status}
+
+${invoice.installments && invoice.installments > 1 
+  ? `💳 *Parcelamento:* ${invoice.installments}x de R$ ${(parseFloat(invoice.total) / invoice.installments).toFixed(2)}\n\n`
+  : ''}Qualquer dúvida, entre em contato!
+
+_AmbnTech HYPERAI - Sua Empresa na Palma da Mão_`;
+
+      const success = await sendMessage(invoice.clientWhatsapp, message);
+
+      if (success) {
+        // Update sentAt timestamp
+        await storage.updateAdminInvoice(invoice.id, { sentAt: new Date() });
+        res.json({ message: "Fatura enviada via WhatsApp com sucesso!" });
+      } else {
+        res.status(500).json({ message: "Falha ao enviar mensagem WhatsApp" });
+      }
+    } catch (error) {
+      console.error("Error sending admin invoice via WhatsApp:", error);
+      res.status(500).json({ message: "Falha ao enviar fatura via WhatsApp" });
     }
   });
 
