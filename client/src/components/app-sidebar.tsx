@@ -1,13 +1,10 @@
 import { Link, useLocation } from "wouter";
 import {
   LayoutDashboard,
-  Users,
   FileText,
-  CreditCard,
   LogOut,
   Zap,
   Building2,
-  Settings,
   BarChart3,
   Shield,
 } from "lucide-react";
@@ -26,12 +23,9 @@ import {
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/hooks/useAuth";
-import { useQuery } from "@tanstack/react-query";
-import type { Plan } from "@shared/schema";
 
-const superAdminMenuItems = [
+const menuItems = [
   {
     title: "Painel",
     url: "/",
@@ -43,98 +37,20 @@ const superAdminMenuItems = [
     icon: Building2,
   },
   {
-    title: "Compradores",
-    url: "/buyers",
-    icon: Users,
-  },
-  {
-    title: "Clientes",
-    url: "/clients",
-    icon: Users,
-  },
-  {
-    title: "Todas as Faturas",
-    url: "/invoices",
+    title: "Minhas Faturas",
+    url: "/minhas-faturas",
     icon: FileText,
   },
   {
-    title: "Relatórios",
-    url: "/reports",
+    title: "Gráfico",
+    url: "/grafico",
     icon: BarChart3,
-  },
-  {
-    title: "Configurações",
-    url: "/settings",
-    icon: Settings,
-  },
-];
-
-const officeMenuItems = [
-  {
-    title: "Painel",
-    url: "/",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Clientes",
-    url: "/buyers",
-    icon: Users,
-  },
-  {
-    title: "Faturas",
-    url: "/invoices",
-    icon: FileText,
-  },
-  {
-    title: "Relatórios",
-    url: "/reports",
-    icon: BarChart3,
-  },
-  {
-    title: "Configurações",
-    url: "/settings",
-    icon: Settings,
-  },
-];
-
-const defaultMenuItems = [
-  {
-    title: "Painel",
-    url: "/",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Clientes",
-    url: "/clients",
-    icon: Users,
-  },
-  {
-    title: "Faturas",
-    url: "/invoices",
-    icon: FileText,
-  },
-  {
-    title: "Planos",
-    url: "/plans",
-    icon: CreditCard,
   },
 ];
 
 export function AppSidebar() {
   const [location] = useLocation();
-  const { user, isSuperAdmin, isOfficeUser, office } = useAuth();
-
-  const { data: plans } = useQuery<Plan[]>({
-    queryKey: ["/api/plans"],
-  });
-
-  const currentPlan = plans?.find((p) => p.id === (office?.planId || user?.planId));
-  const usedInvoices = office?.invoicesUsedThisMonth ?? user?.invoicesUsedThisMonth ?? 0;
-  const limitInvoices = office?.monthlyInvoiceLimit ?? currentPlan?.monthlyLimit ?? 50;
-  const usagePercent =
-    limitInvoices === -1 ? 0 : Math.min((usedInvoices / limitInvoices) * 100, 100);
-  const isNearLimit = usagePercent >= 80;
-  const isAtLimit = usagePercent >= 100;
+  const { user, isSuperAdmin } = useAuth();
 
   const getInitials = () => {
     if (user?.firstName && user?.lastName) {
@@ -145,12 +61,6 @@ export function AppSidebar() {
     }
     return "U";
   };
-
-  const menuItems = isSuperAdmin
-    ? superAdminMenuItems
-    : isOfficeUser
-    ? officeMenuItems
-    : defaultMenuItems;
 
   return (
     <Sidebar>
@@ -173,14 +83,6 @@ export function AppSidebar() {
             <Shield className="h-3 w-3 mr-1" />
             Super Admin
           </Badge>
-        )}
-        {isOfficeUser && office && (
-          <div className="mt-2">
-            <Badge variant="outline" className="text-xs" data-testid="badge-office">
-              <Building2 className="h-3 w-3 mr-1" />
-              {office.name}
-            </Badge>
-          </div>
         )}
       </SidebarHeader>
       <SidebarContent>
@@ -209,43 +111,6 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-
-        {!isSuperAdmin && currentPlan && (
-          <SidebarGroup className="mt-auto">
-            <SidebarGroupLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Uso do Plano
-            </SidebarGroupLabel>
-            <SidebarGroupContent className="px-2">
-              <div className="rounded-md border p-3 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">{currentPlan.name}</span>
-                  <Badge variant="secondary" className="text-xs" data-testid="badge-plan">
-                    Atual
-                  </Badge>
-                </div>
-                {limitInvoices !== -1 ? (
-                  <>
-                    <Progress
-                      value={usagePercent}
-                      className={`h-2 ${isAtLimit ? "[&>div]:bg-destructive" : isNearLimit ? "[&>div]:bg-chart-4" : ""}`}
-                      data-testid="progress-usage"
-                    />
-                    <p
-                      className={`text-xs ${isAtLimit ? "text-destructive" : isNearLimit ? "text-chart-4" : "text-muted-foreground"}`}
-                      data-testid="text-usage"
-                    >
-                      {usedInvoices} de {limitInvoices} faturas este mês
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-xs text-muted-foreground" data-testid="text-usage">
-                    Faturas ilimitadas
-                  </p>
-                )}
-              </div>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        )}
       </SidebarContent>
       <SidebarFooter className="p-4 border-t">
         <div className="flex items-center gap-3">

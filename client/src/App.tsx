@@ -11,16 +11,9 @@ import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/landing";
 import LoginPage from "@/pages/login";
 import AdminDashboard from "@/pages/admin-dashboard";
-import OfficeDashboard from "@/pages/office-dashboard";
-import Dashboard from "@/pages/dashboard";
 import Offices from "@/pages/offices";
-import Buyers from "@/pages/buyers";
-import Clients from "@/pages/clients";
-import ClientUsers from "@/pages/client-users";
-import Invoices from "@/pages/invoices";
-import Reports from "@/pages/reports";
-import SettingsPage from "@/pages/settings";
-import Plans from "@/pages/plans";
+import AdminInvoices from "@/pages/admin-invoices";
+import SalesChart from "@/pages/sales-chart";
 import NotFound from "@/pages/not-found";
 
 function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
@@ -45,16 +38,8 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-function DashboardRouter() {
-  const { isSuperAdmin, isOfficeUser } = useAuth();
-  
-  if (isSuperAdmin) return <AdminDashboard />;
-  if (isOfficeUser) return <OfficeDashboard />;
-  return <Dashboard />;
-}
-
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isSuperAdmin } = useAuth();
 
   if (isLoading) {
     return (
@@ -77,11 +62,27 @@ function Router() {
     );
   }
 
+  // Only Super Admin can access the simplified system
+  if (!isSuperAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center p-8">
+          <h1 className="text-2xl font-bold mb-4">Acesso Restrito</h1>
+          <p className="text-muted-foreground">
+            Este sistema é exclusivo para Super Administradores.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <AuthenticatedLayout>
       <Switch>
-        <Route path="/" component={DashboardRouter} />
+        {/* Dashboard / Home */}
+        <Route path="/" component={AdminDashboard} />
         
+        {/* Escritórios */}
         <Route path="/offices">
           <RoleGuard requireSuperAdmin>
             <Offices />
@@ -92,43 +93,18 @@ function Router() {
             <Offices />
           </RoleGuard>
         </Route>
-        <Route path="/offices/:officeId/users">
+        
+        {/* Minhas Faturas */}
+        <Route path="/minhas-faturas">
           <RoleGuard requireSuperAdmin>
-            <ClientUsers />
+            <AdminInvoices />
           </RoleGuard>
         </Route>
         
-        <Route path="/buyers">
-          <RoleGuard requireOfficeUser>
-            <Buyers />
-          </RoleGuard>
-        </Route>
-        
-        <Route path="/clients">
-          <RoleGuard requireLegacyUser>
-            <Clients />
-          </RoleGuard>
-        </Route>
-        
-        <Route path="/invoices">
-          <Invoices />
-        </Route>
-        
-        <Route path="/reports">
-          <RoleGuard allowAny={["super_admin", "office_user"]}>
-            <Reports />
-          </RoleGuard>
-        </Route>
-        
-        <Route path="/settings">
-          <RoleGuard allowAny={["super_admin", "office_user"]}>
-            <SettingsPage />
-          </RoleGuard>
-        </Route>
-        
-        <Route path="/plans">
-          <RoleGuard requireLegacyUser>
-            <Plans />
+        {/* Gráfico de Desenvolvimento */}
+        <Route path="/grafico">
+          <RoleGuard requireSuperAdmin>
+            <SalesChart />
           </RoleGuard>
         </Route>
         
