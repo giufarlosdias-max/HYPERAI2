@@ -138,7 +138,8 @@ export interface IStorage {
   getOverdueSubscriptions(days: number): Promise<Subscription[]>;
 
   // Subscription Invoice operations
-  getSubscriptionInvoices(subscriptionId: string): Promise<SubscriptionInvoice[]>;
+  getSubscriptionInvoices(): Promise<SubscriptionInvoice[]>;
+  getSubscriptionInvoicesBySubscription(subscriptionId: string): Promise<SubscriptionInvoice[]>;
   getSubscriptionInvoice(id: string): Promise<SubscriptionInvoice | undefined>;
   getAllSubscriptionInvoices(): Promise<SubscriptionInvoice[]>;
   createSubscriptionInvoice(invoice: InsertSubscriptionInvoice): Promise<SubscriptionInvoice>;
@@ -824,7 +825,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Subscription Invoice operations
-  async getSubscriptionInvoices(subscriptionId: string): Promise<SubscriptionInvoice[]> {
+  async getSubscriptionInvoices(): Promise<SubscriptionInvoice[]> {
+    return await db
+      .select()
+      .from(subscriptionInvoices)
+      .orderBy(desc(subscriptionInvoices.createdAt));
+  }
+
+  async getSubscriptionInvoicesBySubscription(subscriptionId: string): Promise<SubscriptionInvoice[]> {
     return await db
       .select()
       .from(subscriptionInvoices)

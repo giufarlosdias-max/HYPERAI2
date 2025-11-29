@@ -404,3 +404,16 @@ export function getWhatsAppServiceStatus(): {
     message: "Serviço de WhatsApp configurado e ativo via Z-API."
   };
 }
+
+export const whatsappService = {
+  sendText: sendWhatsAppMessage,
+  sendInvoiceCreated: sendInvoiceCreatedNotification,
+  sendInvoiceReminder,
+  sendOverdueNotification,
+  sendInvoicePaidConfirmation,
+  sendPlanLimitWarning,
+  sendBuyerCreatedNotification,
+  sendAdminLoginNotification,
+  sendTestMessage,
+  getStatus: getWhatsAppServiceStatus,
+};

@@ -890,7 +890,7 @@ export async function registerRoutes(
   // Get invoices for a subscription
   app.get("/api/subscriptions/:subscriptionId/invoices", isAuthenticated, isSuperAdmin, async (req: any, res) => {
     try {
-      const invoices = await storage.getSubscriptionInvoices(req.params.subscriptionId);
+      const invoices = await storage.getSubscriptionInvoicesBySubscription(req.params.subscriptionId);
       res.json(invoices);
     } catch (error) {
       console.error("Error fetching subscription invoices:", error);
@@ -985,6 +985,96 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching pending invoices:", error);
       res.status(500).json({ message: "Falha ao buscar faturas pendentes" });
+    }
+  });
+
+  // =====================================
+  // BILLING CYCLE ROUTES (Super Admin only)
+  // =====================================
+  
+  // Run billing cycle manually
+  app.post("/api/billing/run-cycle", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { billingService } = await import("./billing-service");
+      const result = await billingService.runDailyBillingCycle();
+      res.json({
+        success: true,
+        message: "Ciclo de billing executado com sucesso",
+        result,
+      });
+    } catch (error) {
+      console.error("Error running billing cycle:", error);
+      res.status(500).json({ message: "Falha ao executar ciclo de billing" });
+    }
+  });
+
+  // Generate recurring invoices only
+  app.post("/api/billing/generate-invoices", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { billingService } = await import("./billing-service");
+      const result = await billingService.generateRecurringInvoices();
+      res.json({
+        success: true,
+        message: `${result.invoicesGenerated} faturas geradas`,
+        result,
+      });
+    } catch (error) {
+      console.error("Error generating invoices:", error);
+      res.status(500).json({ message: "Falha ao gerar faturas" });
+    }
+  });
+
+  // Send billing reminders only
+  app.post("/api/billing/send-reminders", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { billingService } = await import("./billing-service");
+      const result = await billingService.sendBillingReminders();
+      res.json({
+        success: true,
+        message: `${result.sent} lembretes enviados`,
+        result,
+      });
+    } catch (error) {
+      console.error("Error sending reminders:", error);
+      res.status(500).json({ message: "Falha ao enviar lembretes" });
+    }
+  });
+
+  // Block overdue offices
+  app.post("/api/billing/block-overdue", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { billingService } = await import("./billing-service");
+      const result = await billingService.blockOverdueOffices();
+      res.json({
+        success: true,
+        message: `${result.blocked} escritórios bloqueados`,
+        result,
+      });
+    } catch (error) {
+      console.error("Error blocking overdue offices:", error);
+      res.status(500).json({ message: "Falha ao bloquear escritórios" });
+    }
+  });
+
+  // Process payment for subscription invoice
+  app.post("/api/billing/process-payment/:invoiceId", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { paymentMethod } = req.body;
+      if (!paymentMethod) {
+        return res.status(400).json({ message: "Método de pagamento obrigatório" });
+      }
+      
+      const { billingService } = await import("./billing-service");
+      const success = await billingService.processPayment(req.params.invoiceId, paymentMethod);
+      
+      if (success) {
+        res.json({ success: true, message: "Pagamento processado com sucesso" });
+      } else {
+        res.status(404).json({ message: "Fatura não encontrada" });
+      }
+    } catch (error) {
+      console.error("Error processing payment:", error);
+      res.status(500).json({ message: "Falha ao processar pagamento" });
     }
   });
 
