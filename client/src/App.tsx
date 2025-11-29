@@ -9,14 +9,14 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { RoleGuard } from "@/components/role-guard";
 import { PWAInstallPrompt } from "@/components/pwa-install";
 import { useAuth } from "@/hooks/useAuth";
+import { Zap } from "lucide-react";
 import Landing from "@/pages/landing";
 import LoginPage from "@/pages/login";
 import AdminDashboard from "@/pages/admin-dashboard";
-import Offices from "@/pages/offices";
+import OfficesSubscriptions from "@/pages/offices-subscriptions";
 import AdminInvoices from "@/pages/admin-invoices";
 import SalesChart from "@/pages/sales-chart";
 import AdminPlans from "@/pages/admin-plans";
-import AdminSubscriptions from "@/pages/admin-subscriptions";
 import OfficeLogin from "@/pages/office-login";
 import OfficePanel from "@/pages/office-panel";
 import NotFound from "@/pages/not-found";
@@ -32,8 +32,14 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
       <div className="flex h-screen w-full">
         <AppSidebar />
         <div className="flex flex-col flex-1 min-w-0">
-          <header className="flex items-center justify-between gap-2 p-2 border-b h-14 shrink-0">
+          <header className="flex items-center justify-between gap-2 p-2 border-b h-14 shrink-0 bg-background">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
+            <div className="flex items-center gap-2 absolute left-1/2 -translate-x-1/2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary">
+                <Zap className="h-4 w-4 text-primary-foreground" />
+              </div>
+              <span className="text-lg font-bold">HYPERAI</span>
+            </div>
             <ThemeToggle />
           </header>
           <main className="flex-1 overflow-auto">{children}</main>
@@ -100,15 +106,10 @@ function Router() {
         {/* Dashboard / Home */}
         <Route path="/" component={AdminDashboard} />
         
-        {/* Escritórios */}
+        {/* Escritorios e Assinaturas (unified) */}
         <Route path="/offices">
           <RoleGuard requireSuperAdmin>
-            <Offices />
-          </RoleGuard>
-        </Route>
-        <Route path="/offices/:id">
-          <RoleGuard requireSuperAdmin>
-            <Offices />
+            <OfficesSubscriptions />
           </RoleGuard>
         </Route>
         
@@ -119,7 +120,7 @@ function Router() {
           </RoleGuard>
         </Route>
         
-        {/* Gráfico de Desenvolvimento */}
+        {/* Grafico de Desenvolvimento */}
         <Route path="/grafico">
           <RoleGuard requireSuperAdmin>
             <SalesChart />
@@ -130,13 +131,6 @@ function Router() {
         <Route path="/admin/planos">
           <RoleGuard requireSuperAdmin>
             <AdminPlans />
-          </RoleGuard>
-        </Route>
-        
-        {/* Gerenciar Assinaturas */}
-        <Route path="/admin/assinaturas">
-          <RoleGuard requireSuperAdmin>
-            <AdminSubscriptions />
           </RoleGuard>
         </Route>
         

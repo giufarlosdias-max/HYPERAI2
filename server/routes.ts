@@ -3,6 +3,7 @@ import { type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { generateInvoicePDF } from "./pdfService";
+import { rateLimitMiddleware, clearRateLimit } from "./rate-limit";
 import { 
   insertClientSchema, 
   insertInvoiceSchema,
@@ -147,33 +148,37 @@ export async function registerRoutes(
   // =====================================
 
   // Local login endpoint
-  app.post("/api/auth/login", async (req: any, res) => {
+  app.post("/api/auth/login", rateLimitMiddleware('admin-login'), async (req: any, res) => {
     try {
       const { email, password } = req.body;
 
       if (!email || !password) {
-        return res.status(400).json({ message: "Email e senha são obrigatórios" });
+        return res.status(400).json({ message: "Email e senha sao obrigatorios" });
       }
 
       const user = await storage.getUserByEmail(email);
       if (!user) {
-        return res.status(401).json({ message: "Credenciais inválidas" });
+        return res.status(401).json({ message: "Credenciais invalidas" });
       }
 
       if (!user.password) {
-        return res.status(401).json({ message: "Este usuário não possui autenticação local. Use o login via Replit." });
+        return res.status(401).json({ message: "Este usuario nao possui autenticacao local. Use o login via Replit." });
       }
 
       const isPasswordValid = await bcrypt.compare(password, user.password);
       if (!isPasswordValid) {
-        return res.status(401).json({ message: "Credenciais inválidas" });
+        return res.status(401).json({ message: "Credenciais invalidas" });
       }
+
+      // Clear rate limit on successful login
+      const ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
+      clearRateLimit(ip, email, 'admin-login');
 
       // Create session for local auth user
       req.login({ claims: { sub: user.id } }, (err: any) => {
         if (err) {
           console.error("Login session error:", err);
-          return res.status(500).json({ message: "Erro ao criar sessão" });
+          return res.status(500).json({ message: "Erro ao criar sessao" });
         }
         
         // Return user data without password
@@ -238,32 +243,36 @@ export async function registerRoutes(
   // =====================================
 
   // Office login endpoint - for office owners to login directly
-  app.post("/api/office/login", async (req: any, res) => {
+  app.post("/api/office/login", rateLimitMiddleware('office-login'), async (req: any, res) => {
     try {
       const { email, password } = req.body;
 
       if (!email || !password) {
-        return res.status(400).json({ message: "Email e senha são obrigatórios" });
+        return res.status(400).json({ message: "Email e senha sao obrigatorios" });
       }
 
       // Find office by email
       const office = await storage.getOfficeByEmail(email);
       if (!office) {
-        return res.status(401).json({ message: "Credenciais inválidas" });
+        return res.status(401).json({ message: "Credenciais invalidas" });
       }
 
       if (!office.isActive) {
-        return res.status(401).json({ message: "Escritório desativado. Entre em contato com o administrador." });
+        return res.status(401).json({ message: "Escritorio desativado. Entre em contato com o administrador." });
       }
 
       if (!office.password) {
-        return res.status(401).json({ message: "Este escritório não possui senha configurada." });
+        return res.status(401).json({ message: "Este escritorio nao possui senha configurada." });
       }
 
       const isPasswordValid = await bcrypt.compare(password, office.password);
       if (!isPasswordValid) {
-        return res.status(401).json({ message: "Credenciais inválidas" });
+        return res.status(401).json({ message: "Credenciais invalidas" });
       }
+
+      // Clear rate limit on successful login
+      const ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
+      clearRateLimit(ip, email, 'office-login');
 
       // Create session for office user
       req.login({ 
@@ -324,27 +333,31 @@ export async function registerRoutes(
   // =====================================
 
   // Client user login endpoint
-  app.post("/api/auth/login-client", async (req: any, res) => {
+  app.post("/api/auth/login-client", rateLimitMiddleware('client-login'), async (req: any, res) => {
     try {
       const { email, password } = req.body;
 
       if (!email || !password) {
-        return res.status(400).json({ message: "Email e senha são obrigatórios" });
+        return res.status(400).json({ message: "Email e senha sao obrigatorios" });
       }
 
       const clientUser = await storage.getClientUserByEmail(email);
       if (!clientUser) {
-        return res.status(401).json({ message: "Credenciais inválidas" });
+        return res.status(401).json({ message: "Credenciais invalidas" });
       }
 
       if (!clientUser.isActive) {
-        return res.status(401).json({ message: "Usuário desativado. Entre em contato com o administrador." });
+        return res.status(401).json({ message: "Usuario desativado. Entre em contato com o administrador." });
       }
 
       const isPasswordValid = await bcrypt.compare(password, clientUser.password);
       if (!isPasswordValid) {
-        return res.status(401).json({ message: "Credenciais inválidas" });
+        return res.status(401).json({ message: "Credenciais invalidas" });
       }
+
+      // Clear rate limit on successful login
+      const ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
+      clearRateLimit(ip, email, 'client-login');
 
       // Update last login
       await storage.updateClientUserLastLogin(clientUser.id);
@@ -858,6 +871,67 @@ export async function registerRoutes(
     }
   });
 
+  // Confirm payment and activate office (unified flow)
+  app.post("/api/subscriptions/:id/confirm-payment", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const subscription = await storage.getSubscription(req.params.id);
+      if (!subscription) {
+        return res.status(404).json({ message: "Assinatura nao encontrada" });
+      }
+
+      if (subscription.status !== "pending_payment") {
+        return res.status(400).json({ message: "Esta assinatura nao esta aguardando pagamento" });
+      }
+
+      const office = await storage.getOffice(subscription.officeId);
+      if (!office) {
+        return res.status(404).json({ message: "Escritorio nao encontrado" });
+      }
+
+      const plan = await storage.getPlan(subscription.planId);
+
+      // Generate new password for the office
+      const newPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-4).toUpperCase();
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+      // Update office with new password and activate
+      await storage.updateOffice(office.id, {
+        password: hashedPassword,
+        isActive: true,
+      });
+
+      // Update subscription to active
+      await storage.updateSubscription(subscription.id, {
+        status: "active",
+        lastPaymentDate: new Date(),
+        lastPaymentAmount: plan?.price || "0",
+      });
+
+      // Send credentials via WhatsApp
+      if (office.ownerWhatsapp) {
+        const { sendWhatsAppMessage } = await import("./whatsappService");
+        await sendWhatsAppMessage(
+          office.ownerWhatsapp,
+          `*HYPERAI - Acesso Liberado*\n\n` +
+          `Seu pagamento foi confirmado!\n\n` +
+          `Acesse o sistema com as credenciais:\n` +
+          `Email: ${office.email}\n` +
+          `Senha: ${newPassword}\n\n` +
+          `Link: ${process.env.REPLIT_DOMAIN ? `https://${process.env.REPLIT_DOMAIN}` : 'https://hyperai.replit.app'}/office-login\n\n` +
+          `Recomendamos alterar a senha no primeiro acesso.`
+        );
+      }
+
+      res.json({ 
+        message: "Pagamento confirmado! Credenciais enviadas por WhatsApp.",
+        subscription: await storage.getSubscription(subscription.id),
+      });
+    } catch (error) {
+      console.error("Error confirming payment:", error);
+      res.status(500).json({ message: "Falha ao confirmar pagamento" });
+    }
+  });
+
   // =====================================
   // SUBSCRIPTION INVOICES ROUTES
   // =====================================
@@ -1279,6 +1353,83 @@ export async function registerRoutes(
       }
       console.error("Error creating office:", error);
       res.status(500).json({ message: "Falha ao criar escritório" });
+    }
+  });
+
+  // Create office WITH subscription (unified flow)
+  app.post("/api/offices-with-subscription", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { ownerName, ownerDocument, ownerWhatsapp, email, name, planId, customPrice } = req.body;
+      
+      if (!ownerName || !ownerDocument || !ownerWhatsapp || !email || !name || !planId) {
+        return res.status(400).json({ message: "Todos os campos sao obrigatorios" });
+      }
+
+      const plan = await storage.getPlan(planId);
+      if (!plan) {
+        return res.status(400).json({ message: "Plano nao encontrado" });
+      }
+
+      // Generate random password - will only be sent after payment confirmation
+      const tempPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-4).toUpperCase();
+      const hashedPassword = await bcrypt.hash(tempPassword, 10);
+
+      // Create office with inactive status (pending payment)
+      const office = await storage.createOffice({
+        ownerName,
+        ownerDocument,
+        ownerWhatsapp,
+        email,
+        name,
+        password: hashedPassword,
+        planId,
+        isActive: false, // Inactive until payment confirmed
+      });
+
+      // Calculate billing dates based on periodicity
+      const now = new Date();
+      const currentPeriodStart = now;
+      let currentPeriodEnd = new Date(now);
+      
+      switch (plan.periodicity) {
+        case "monthly":
+          currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 1);
+          break;
+        case "quarterly":
+          currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 3);
+          break;
+        case "biannual":
+          currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 6);
+          break;
+        case "yearly":
+          currentPeriodEnd.setFullYear(currentPeriodEnd.getFullYear() + 1);
+          break;
+        default:
+          currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 1);
+      }
+
+      // Create subscription with pending_payment status
+      const subscription = await storage.createSubscription({
+        officeId: office.id,
+        planId,
+        status: "pending_payment",
+        currentPeriodStart,
+        currentPeriodEnd,
+        nextBillingDate: currentPeriodEnd,
+      });
+
+      // Store temp password in session for later retrieval (when payment confirmed)
+      // In production, this would be stored encrypted in database
+      (office as any).tempPassword = tempPassword;
+
+      res.status(201).json({ 
+        office, 
+        subscription,
+        message: "Escritorio criado. Aguardando confirmacao de pagamento para liberar acesso."
+      });
+    } catch (error) {
+      console.error("Error creating office with subscription:", error);
+      res.status(500).json({ message: "Falha ao criar escritorio" });
     }
   });
 

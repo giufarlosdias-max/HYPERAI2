@@ -8,7 +8,6 @@ import {
   BarChart3,
   Shield,
   Package,
-  CreditCard,
   Download,
   Smartphone,
 } from "lucide-react";
@@ -36,7 +35,7 @@ const menuItems = [
     icon: LayoutDashboard,
   },
   {
-    title: "Escritórios",
+    title: "Escritorios e Assinaturas",
     url: "/offices",
     icon: Building2,
   },
@@ -46,7 +45,7 @@ const menuItems = [
     icon: FileText,
   },
   {
-    title: "Gráfico",
+    title: "Grafico",
     url: "/grafico",
     icon: BarChart3,
   },
@@ -57,11 +56,6 @@ const adminItems = [
     title: "Planos",
     url: "/admin/planos",
     icon: Package,
-  },
-  {
-    title: "Assinaturas",
-    url: "/admin/assinaturas",
-    icon: CreditCard,
   },
 ];
 

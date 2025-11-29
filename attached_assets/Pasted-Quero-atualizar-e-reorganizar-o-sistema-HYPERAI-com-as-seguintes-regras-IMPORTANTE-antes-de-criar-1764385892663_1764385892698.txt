@@ -1,0 +1,92 @@
+Quero atualizar e reorganizar o sistema HYPERAI com as seguintes regras. 
+IMPORTANTE: antes de criar qualquer módulo, função, rota, tabela, componente ou tela, verifique se já existe. Se existir, NÃO duplique — apenas valide e ajuste o necessário. Se não existir, CRIE.
+
+===============================
+ETAPA 1 — UNIFICAÇÃO "ESCRITÓRIOS + ASSINATURAS"
+===============================
+
+Objetivo: eliminar cadastro de escritórios independentes. Agora um escritório só pode existir se houver assinatura de plano ativa.
+
+Fluxo esperado:
+
+1) O Super Admin acessa o painel
+2) Clica em *"Escritórios e Assinaturas"*
+3) Preenche os dados do escritório
+4) Escolhe um plano (mensal, trimestral ou anual)
+5) Informa manualmente o valor do plano
+6) O sistema gera a assinatura
+7) Somente após o pagamento confirmado:
+   - criar usuário do escritório com email + senha
+   - liberar acesso ao painel do escritório
+
+Regra adicional:
+- Escritório SEM assinatura ativa = escritório bloqueado
+- Se assinatura vencer → bloquear automaticamente
+
+ANTES DE IMPLEMENTAR:
+Verifique se existe algum módulo de escritórios ou assinaturas. Se existir, apenas adaptar ao fluxo acima, não sobrescreva completamente.
+
+===============================
+ETAPA 2 — ALTERAÇÃO VISUAL DO TOPO
+===============================
+
+Objetivo: remover a faixa preta e substituí-la pela logo da HYPERAI.
+
+1) Localizar o componente visual do topo
+2) Remover fundo preto ou barra escura
+3) Colocar logo centralizada
+4) Caso a logo já esteja aplicada, NÃO duplicar — apenas alinhar e validar
+
+===============================
+ETAPA 3 — TRANSFORMAÇÃO EM APP ANDROID
+===============================
+
+Objetivo: criar versão do HYPERAI como aplicativo instalável.
+
+1) Verificar se o projeto já possui PWA. Se sim, validar o manifesto.
+2) Se não existir, criar manifesto com:
+   - Nome: HYPERAI
+   - Ícone do app
+   - Splash screen
+   - Theme color
+
+3) Gerar APK instalável do HYPERAI
+4) Adicionar botão no painel do Super Admin:
+   *[ Baixar App Android ]*
+
+5) Preparar estrutura para publicação futura na Play Store
+   - nome do pacote: com.hyperai.app
+   - ativar push notifications (se não existir)
+
+ANTES DE IMPLEMENTAR:
+Se algum desses itens já existir, confirme funcionamento e pule.
+
+===============================
+ETAPA 4 — SEGURANÇA E ESTABILIDADE
+===============================
+
+- Validar autenticação
+- Verificar hash de senhas
+- Aplicar rate limiting no login se ainda não existir
+- Garantir que tokens JWT expiram corretamente
+- Remover logs sensíveis
+- Garantir que variáveis de ambiente estão protegidas
+
+Se alguma dessas proteções já estiver implementada, apenas confirmar.
+
+===============================
+TESTES FINAIS
+===============================
+
+Ao concluir, o sistema deve permitir:
+
+✔ Criar escritório SOMENTE com assinatura
+✔ Bloquear escritório sem pagamento
+✔ Login individual de cada escritório
+✔ Logo da HYPERAI no topo
+✔ APK do app disponível no painel
+✔ Sistema estável e sem duplicações
+
+Ao finalizar, retornar:
+
+"HYPERAI ATUALIZADO — COMPONENTES VERIFICADOS E INSTALADOS SOMENTE ONDE FALTAVAM"
