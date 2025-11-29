@@ -1,18 +1,22 @@
-# AmbnTech HYPERAI - Sistema Simplificado para Super Admin
+# AmbnTech HYPERAI - Plataforma SaaS Multi-Tenant
 
 ## Visão Geral
-AmbnTech HYPERAI é uma plataforma de gestão empresarial simplificada, exclusiva para Super Administradores. 
+AmbnTech HYPERAI é uma plataforma SaaS multi-tenant de gestão empresarial para Super Administradores. 
 Slogan: "SUA EMPRESA NA PALMA DA MÃO"
 
-**Sistema Simplificado com 3 Telas Principais:**
-1. **Escritórios** - CRUD completo para gerenciar escritórios e proprietários
+**Sistema PRO com Funcionalidades:**
+1. **Escritórios** - CRUD completo para gerenciar escritórios virtuais
 2. **Minhas Faturas** - Faturas pessoais do Super Admin com PDF e WhatsApp
 3. **Gráfico de Desenvolvimento** - Visualização de vendas mensais
+4. **Gerenciamento de Planos** - Planos com preços e periodicidades dinâmicas
+5. **Sistema de Assinaturas** - Gestão completa de assinaturas de escritórios
 
 Construído com React, TypeScript, Express e PostgreSQL.
 
 ## Estado Atual
-- Sistema simplificado exclusivo para Super Admin
+- Plataforma SaaS multi-tenant
+- Sistema de planos com periodicidades flexíveis (semanal, quinzenal, mensal, trimestral, semestral, anual)
+- Gestão de assinaturas com bloqueio/desbloqueio
 - Autenticação local com email/senha (bcrypt)
 - Banco de dados PostgreSQL com Drizzle ORM
 - Geração de PDF de faturas com PDFKit

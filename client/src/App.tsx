@@ -14,6 +14,8 @@ import AdminDashboard from "@/pages/admin-dashboard";
 import Offices from "@/pages/offices";
 import AdminInvoices from "@/pages/admin-invoices";
 import SalesChart from "@/pages/sales-chart";
+import AdminPlans from "@/pages/admin-plans";
+import AdminSubscriptions from "@/pages/admin-subscriptions";
 import OfficeLogin from "@/pages/office-login";
 import OfficePanel from "@/pages/office-panel";
 import NotFound from "@/pages/not-found";
@@ -120,6 +122,20 @@ function Router() {
         <Route path="/grafico">
           <RoleGuard requireSuperAdmin>
             <SalesChart />
+          </RoleGuard>
+        </Route>
+        
+        {/* Gerenciar Planos */}
+        <Route path="/admin/planos">
+          <RoleGuard requireSuperAdmin>
+            <AdminPlans />
+          </RoleGuard>
+        </Route>
+        
+        {/* Gerenciar Assinaturas */}
+        <Route path="/admin/assinaturas">
+          <RoleGuard requireSuperAdmin>
+            <AdminSubscriptions />
           </RoleGuard>
         </Route>
         

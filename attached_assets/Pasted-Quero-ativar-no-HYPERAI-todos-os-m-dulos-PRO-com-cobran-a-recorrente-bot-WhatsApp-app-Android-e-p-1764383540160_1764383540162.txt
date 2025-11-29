@@ -1,0 +1,92 @@
+Quero ativar no HYPERAI todos os módulos PRO, com cobrança recorrente, bot WhatsApp, app Android e pagamentos reais. Ajustar o módulo de planos para que o valor NÃO seja fixo, e sim preenchido pelo Super Admin no momento do cadastro do plano.
+
+=================================
+ETAPA 1 — SISTEMA DE MENSALIDADES AUTOMÁTICAS (SaaS)
+=================================
+
+Objetivo: transformar o HYPERAI em uma plataforma SaaS que cobra mensalidade automaticamente.
+
+Criar módulo de planos com as periodicidades:
+- Mensal
+- Trimestral
+- Anual
+
+Cada plano deve ter os seguintes campos NO CADASTRO:
+- Nome do plano
+- Periodicidade (mensal, trimestral, anual)
+- Valor (campo numérico preenchido manualmente pelo Super Admin)
+- Descrição dos benefícios (opcional)
+
+Regras:
+
+1. Associar o plano ao escritório criado
+2. Gerar fatura automática conforme periodicidade
+3. Enviar avisos via WhatsApp:
+   - 3 dias antes do vencimento
+   - No dia do vencimento
+   - 7 dias após vencimento → bloquear acesso ao escritório
+4. Se pagamento confirmado, desbloquear automaticamente
+5. Criar tela "Assinaturas" para o Super Admin ver todos os planos e valores cadastrados
+
+=================================
+ETAPA 2 — APP ANDROID HYPERAI
+=================================
+
+1. Transformar o HYPERAI em PWA installable
+2. Gerar manifesto com nome "HYPERAI" e ícone
+3. Criar APK instalável
+4. Inserir botão no painel:
+   [ Baixar APP Android ]
+5. Configurar notificações push para eventos de cobrança
+
+=================================
+ETAPA 3 — BOT WHATSAPP INTELIGENTE
+=================================
+
+Usar integração da Z-API já configurada.
+
+Criar comandos:
+
+/faturas
+/status <id>
+/pdf <id>
+/ajuda
+
+O bot deve:
+- Buscar dados reais das faturas
+- Enviar links de pagamento
+- Enviar PDF
+- Informar status da assinatura
+
+=================================
+ETAPA 4 — COBRANÇA PIX + BOLETO
+=================================
+
+Integrar com um gateway simples, sugerido:
+MercadoPago, PagBank, Gerencianet ou Pagar.me
+
+Implementar:
+
+1. Gerar PIX Copia e Cola
+2. Gerar QR Code PIX
+3. Gerar boleto bancário
+4. Marcar fatura como paga automaticamente quando confirmado
+5. Enviar recibo e PDF via WhatsApp ao cliente
+
+=================================
+VALIDAÇÃO FINAL
+=================================
+
+O sistema deve permitir que o Super Admin:
+
+✔ Cadastre planos e defina o valor
+✔ Associe planos a escritórios
+✔ Gere cobranças automaticamente
+✔ Receba pagamentos via PIX/BOLETO
+✔ Tenha app Android funcional
+✔ Receba e envie mensagens via WhatsApp
+✔ Tenha bot conversacional funcionando
+
+Ao finalizar, retorne:
+
+"HYPERAI PRO ATIVADO — PLANOS DINÂMICOS"

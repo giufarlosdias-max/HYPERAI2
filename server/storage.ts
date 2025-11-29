@@ -12,6 +12,8 @@ import {
   webhookLogs,
   clientUsers,
   adminInvoices,
+  subscriptions,
+  subscriptionInvoices,
   type User,
   type UpsertUser,
   type Client,
@@ -19,6 +21,7 @@ import {
   type Invoice,
   type InsertInvoice,
   type Plan,
+  type InsertPlan,
   type Office,
   type InsertOffice,
   type Buyer,
@@ -40,6 +43,10 @@ import {
   type InsertClientUser,
   type AdminInvoice,
   type InsertAdminInvoice,
+  type Subscription,
+  type InsertSubscription,
+  type SubscriptionInvoice,
+  type InsertSubscriptionInvoice,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql, gte, or, ne } from "drizzle-orm";
@@ -109,10 +116,36 @@ export interface IStorage {
   getSystemSettings(): Promise<SystemSettings | undefined>;
   updateSystemSettings(settings: Partial<InsertSystemSettings>): Promise<SystemSettings>;
 
-  // Plan operations
+  // Plan operations (Dynamic pricing)
   getPlans(): Promise<Plan[]>;
+  getActivePlans(): Promise<Plan[]>;
   getPlan(id: string): Promise<Plan | undefined>;
+  createPlan(plan: InsertPlan): Promise<Plan>;
+  updatePlan(id: string, plan: Partial<InsertPlan>): Promise<Plan | undefined>;
+  deletePlan(id: string): Promise<boolean>;
   seedPlans(): Promise<void>;
+
+  // Subscription operations
+  getSubscriptions(): Promise<Subscription[]>;
+  getSubscription(id: string): Promise<Subscription | undefined>;
+  getSubscriptionByOffice(officeId: string): Promise<Subscription | undefined>;
+  createSubscription(subscription: InsertSubscription): Promise<Subscription>;
+  updateSubscription(id: string, subscription: Partial<InsertSubscription>): Promise<Subscription | undefined>;
+  cancelSubscription(id: string): Promise<Subscription | undefined>;
+  blockSubscription(id: string, reason: string): Promise<Subscription | undefined>;
+  unblockSubscription(id: string): Promise<Subscription | undefined>;
+  getSubscriptionsDueSoon(days: number): Promise<Subscription[]>;
+  getOverdueSubscriptions(days: number): Promise<Subscription[]>;
+
+  // Subscription Invoice operations
+  getSubscriptionInvoices(subscriptionId: string): Promise<SubscriptionInvoice[]>;
+  getSubscriptionInvoice(id: string): Promise<SubscriptionInvoice | undefined>;
+  getAllSubscriptionInvoices(): Promise<SubscriptionInvoice[]>;
+  createSubscriptionInvoice(invoice: InsertSubscriptionInvoice): Promise<SubscriptionInvoice>;
+  updateSubscriptionInvoice(id: string, invoice: Partial<InsertSubscriptionInvoice>): Promise<SubscriptionInvoice | undefined>;
+  markSubscriptionInvoicePaid(id: string, paymentMethod: string): Promise<SubscriptionInvoice | undefined>;
+  getPendingSubscriptionInvoices(): Promise<SubscriptionInvoice[]>;
+  getNextSubscriptionInvoiceNumber(): Promise<string>;
 
   // Dashboard stats
   getOfficeDashboardStats(officeId: string): Promise<DashboardStats>;
@@ -659,6 +692,200 @@ export class DatabaseStorage implements IStorage {
         isPopular: false,
       },
     ]);
+  }
+
+  // Extended Plan operations
+  async getActivePlans(): Promise<Plan[]> {
+    return await db.select().from(plans).where(eq(plans.isActive, true));
+  }
+
+  async createPlan(plan: InsertPlan): Promise<Plan> {
+    const [newPlan] = await db.insert(plans).values(plan).returning();
+    return newPlan;
+  }
+
+  async updatePlan(id: string, plan: Partial<InsertPlan>): Promise<Plan | undefined> {
+    const [updated] = await db
+      .update(plans)
+      .set({ ...plan, updatedAt: new Date() })
+      .where(eq(plans.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deletePlan(id: string): Promise<boolean> {
+    const result = await db.delete(plans).where(eq(plans.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Subscription operations
+  async getSubscriptions(): Promise<Subscription[]> {
+    return await db.select().from(subscriptions).orderBy(desc(subscriptions.createdAt));
+  }
+
+  async getSubscription(id: string): Promise<Subscription | undefined> {
+    const [subscription] = await db.select().from(subscriptions).where(eq(subscriptions.id, id));
+    return subscription;
+  }
+
+  async getSubscriptionByOffice(officeId: string): Promise<Subscription | undefined> {
+    const [subscription] = await db
+      .select()
+      .from(subscriptions)
+      .where(and(eq(subscriptions.officeId, officeId), ne(subscriptions.status, 'cancelled')));
+    return subscription;
+  }
+
+  async createSubscription(subscription: InsertSubscription): Promise<Subscription> {
+    const [newSubscription] = await db.insert(subscriptions).values(subscription).returning();
+    return newSubscription;
+  }
+
+  async updateSubscription(id: string, subscription: Partial<InsertSubscription>): Promise<Subscription | undefined> {
+    const [updated] = await db
+      .update(subscriptions)
+      .set({ ...subscription, updatedAt: new Date() })
+      .where(eq(subscriptions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async cancelSubscription(id: string): Promise<Subscription | undefined> {
+    const [updated] = await db
+      .update(subscriptions)
+      .set({ 
+        status: 'cancelled', 
+        cancelledAt: new Date(),
+        updatedAt: new Date() 
+      })
+      .where(eq(subscriptions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async blockSubscription(id: string, reason: string): Promise<Subscription | undefined> {
+    const [updated] = await db
+      .update(subscriptions)
+      .set({ 
+        status: 'blocked', 
+        blockedAt: new Date(),
+        blockedReason: reason,
+        updatedAt: new Date() 
+      })
+      .where(eq(subscriptions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async unblockSubscription(id: string): Promise<Subscription | undefined> {
+    const [updated] = await db
+      .update(subscriptions)
+      .set({ 
+        status: 'active', 
+        blockedAt: null,
+        blockedReason: null,
+        updatedAt: new Date() 
+      })
+      .where(eq(subscriptions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getSubscriptionsDueSoon(days: number): Promise<Subscription[]> {
+    const futureDate = new Date();
+    futureDate.setDate(futureDate.getDate() + days);
+    
+    return await db
+      .select()
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.status, 'active'),
+          sql`${subscriptions.nextBillingDate} <= ${futureDate}`,
+          sql`${subscriptions.nextBillingDate} >= NOW()`
+        )
+      );
+  }
+
+  async getOverdueSubscriptions(days: number): Promise<Subscription[]> {
+    const pastDate = new Date();
+    pastDate.setDate(pastDate.getDate() - days);
+    
+    return await db
+      .select()
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.status, 'active'),
+          sql`${subscriptions.nextBillingDate} < NOW()`,
+          sql`${subscriptions.nextBillingDate} >= ${pastDate}`
+        )
+      );
+  }
+
+  // Subscription Invoice operations
+  async getSubscriptionInvoices(subscriptionId: string): Promise<SubscriptionInvoice[]> {
+    return await db
+      .select()
+      .from(subscriptionInvoices)
+      .where(eq(subscriptionInvoices.subscriptionId, subscriptionId))
+      .orderBy(desc(subscriptionInvoices.createdAt));
+  }
+
+  async getSubscriptionInvoice(id: string): Promise<SubscriptionInvoice | undefined> {
+    const [invoice] = await db.select().from(subscriptionInvoices).where(eq(subscriptionInvoices.id, id));
+    return invoice;
+  }
+
+  async getAllSubscriptionInvoices(): Promise<SubscriptionInvoice[]> {
+    return await db
+      .select()
+      .from(subscriptionInvoices)
+      .orderBy(desc(subscriptionInvoices.createdAt));
+  }
+
+  async createSubscriptionInvoice(invoice: InsertSubscriptionInvoice): Promise<SubscriptionInvoice> {
+    const [newInvoice] = await db.insert(subscriptionInvoices).values(invoice).returning();
+    return newInvoice;
+  }
+
+  async updateSubscriptionInvoice(id: string, invoice: Partial<InsertSubscriptionInvoice>): Promise<SubscriptionInvoice | undefined> {
+    const [updated] = await db
+      .update(subscriptionInvoices)
+      .set({ ...invoice, updatedAt: new Date() })
+      .where(eq(subscriptionInvoices.id, id))
+      .returning();
+    return updated;
+  }
+
+  async markSubscriptionInvoicePaid(id: string, paymentMethod: string): Promise<SubscriptionInvoice | undefined> {
+    const [updated] = await db
+      .update(subscriptionInvoices)
+      .set({ 
+        status: 'paid', 
+        paidAt: new Date(),
+        paymentMethod,
+        updatedAt: new Date() 
+      })
+      .where(eq(subscriptionInvoices.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getPendingSubscriptionInvoices(): Promise<SubscriptionInvoice[]> {
+    return await db
+      .select()
+      .from(subscriptionInvoices)
+      .where(eq(subscriptionInvoices.status, 'pending'))
+      .orderBy(subscriptionInvoices.dueDate);
+  }
+
+  async getNextSubscriptionInvoiceNumber(): Promise<string> {
+    const [result] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(subscriptionInvoices);
+    const count = Number(result?.count || 0) + 1;
+    return `SUB-${String(count).padStart(6, '0')}`;
   }
 
   // Dashboard stats for Office

@@ -55,20 +55,104 @@ export const usersRelations = relations(users, ({ one }) => ({
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 
-// Plans table
+// Plans table - Dynamic pricing with periodicity
 export const plans = pgTable("plans", {
-  id: varchar("id").primaryKey(),
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: varchar("name").notNull(),
   description: text("description"),
-  monthlyLimit: integer("monthly_limit").notNull(), // -1 for unlimited
-  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  periodicity: varchar("periodicity").notNull().default("monthly"), // 'monthly', 'quarterly', 'annual'
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(), // Price defined by Super Admin
+  monthlyLimit: integer("monthly_limit").default(-1), // -1 for unlimited invoices
   features: text("features").array(),
   isPopular: boolean("is_popular").default(false),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const insertPlanSchema = createInsertSchema(plans).omit({ id: true });
+export const insertPlanSchema = createInsertSchema(plans).omit({ 
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
 export type InsertPlan = z.infer<typeof insertPlanSchema>;
 export type Plan = typeof plans.$inferSelect;
+
+// Subscriptions table - Links offices to plans with billing cycle
+export const subscriptions = pgTable("subscriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  officeId: varchar("office_id").notNull().references(() => offices.id, { onDelete: "cascade" }),
+  planId: varchar("plan_id").notNull(),
+  status: varchar("status").notNull().default("active"), // 'active', 'past_due', 'blocked', 'cancelled'
+  currentPeriodStart: timestamp("current_period_start").notNull().defaultNow(),
+  currentPeriodEnd: timestamp("current_period_end").notNull(),
+  nextBillingDate: timestamp("next_billing_date").notNull(),
+  lastPaymentDate: timestamp("last_payment_date"),
+  lastPaymentAmount: decimal("last_payment_amount", { precision: 10, scale: 2 }),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  cancelledAt: timestamp("cancelled_at"),
+  blockedAt: timestamp("blocked_at"),
+  blockedReason: varchar("blocked_reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
+  office: one(offices, {
+    fields: [subscriptions.officeId],
+    references: [offices.id],
+  }),
+}));
+
+export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
+export type Subscription = typeof subscriptions.$inferSelect;
+
+// Subscription Invoices table - Billing invoices for subscriptions
+export const subscriptionInvoices = pgTable("subscription_invoices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  subscriptionId: varchar("subscription_id").notNull().references(() => subscriptions.id, { onDelete: "cascade" }),
+  officeId: varchar("office_id").notNull().references(() => offices.id, { onDelete: "cascade" }),
+  invoiceNumber: varchar("invoice_number").notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  status: varchar("status").notNull().default("pending"), // 'pending', 'paid', 'overdue', 'cancelled'
+  dueDate: timestamp("due_date").notNull(),
+  paidAt: timestamp("paid_at"),
+  paymentMethod: varchar("payment_method"), // 'pix', 'boleto', 'card'
+  pixCode: text("pix_code"), // PIX copia e cola
+  pixQrCode: text("pix_qr_code"), // Base64 QR Code
+  boletoUrl: varchar("boleto_url"),
+  boletoBarcode: varchar("boleto_barcode"),
+  stripePaymentIntentId: varchar("stripe_payment_intent_id"),
+  remindersSent: integer("reminders_sent").default(0), // Track how many reminders sent
+  lastReminderAt: timestamp("last_reminder_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const subscriptionInvoicesRelations = relations(subscriptionInvoices, ({ one }) => ({
+  subscription: one(subscriptions, {
+    fields: [subscriptionInvoices.subscriptionId],
+    references: [subscriptions.id],
+  }),
+  office: one(offices, {
+    fields: [subscriptionInvoices.officeId],
+    references: [offices.id],
+  }),
+}));
+
+export const insertSubscriptionInvoiceSchema = createInsertSchema(subscriptionInvoices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertSubscriptionInvoice = z.infer<typeof insertSubscriptionInvoiceSchema>;
+export type SubscriptionInvoice = typeof subscriptionInvoices.$inferSelect;
 
 // Offices table - Represents the clients of the Super Admin (virtual offices)
 export const offices = pgTable("offices", {
@@ -396,6 +480,13 @@ export type InvoiceWithBuyer = Invoice & { buyer: Buyer };
 export type InvoiceWithDetails = Invoice & { buyer: Buyer; items: InvoiceItem[] };
 export type OfficeWithSettings = Office & { settings?: OfficeSettings };
 export type InvoiceWithClient = Invoice & { client: Client }; // Legacy support
+export type SubscriptionWithPlan = Subscription & { plan?: Plan };
+export type SubscriptionWithOffice = Subscription & { office: Office; plan?: Plan };
+export type SubscriptionInvoiceWithDetails = SubscriptionInvoice & { 
+  subscription?: Subscription; 
+  office: Office;
+  plan?: Plan;
+};
 
 // Dashboard stats types
 export interface DashboardStats {
@@ -411,6 +502,9 @@ export interface DashboardStats {
 export interface SuperAdminStats extends DashboardStats {
   totalOffices: number;
   activeOffices: number;
+  totalSubscriptions?: number;
+  activeSubscriptions?: number;
+  monthlyRecurringRevenue?: string;
 }
 
 // User with office info
@@ -418,3 +512,9 @@ export type UserWithOffice = User & { office?: Office };
 
 // Client user with office info
 export type ClientUserWithOffice = ClientUser & { office?: Office };
+
+// Plan periodicity helper
+export type PlanPeriodicity = 'monthly' | 'quarterly' | 'annual';
+
+// Subscription status helper
+export type SubscriptionStatus = 'active' | 'past_due' | 'blocked' | 'cancelled';

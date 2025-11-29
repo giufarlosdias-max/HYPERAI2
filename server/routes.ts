@@ -620,6 +620,374 @@ export async function registerRoutes(
     }
   });
 
+  // Active plans only (for public/office use)
+  app.get("/api/plans/active", async (req, res) => {
+    try {
+      const plans = await storage.getActivePlans();
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching active plans:", error);
+      res.status(500).json({ message: "Falha ao buscar planos ativos" });
+    }
+  });
+
+  // Create plan (Super Admin only)
+  app.post("/api/plans", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const planData = {
+        ...req.body,
+        monthlyLimit: req.body.monthlyLimit ?? null,
+        price: req.body.price?.toString() || "0",
+        features: req.body.features || [],
+        isPopular: req.body.isPopular ?? false,
+        isActive: req.body.isActive ?? true,
+        periodicity: req.body.periodicity || "monthly",
+      };
+      
+      const plan = await storage.createPlan(planData);
+      res.status(201).json(plan);
+    } catch (error) {
+      console.error("Error creating plan:", error);
+      res.status(500).json({ message: "Falha ao criar plano" });
+    }
+  });
+
+  // Update plan (Super Admin only)
+  app.patch("/api/plans/:id", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const updateData: any = { ...req.body };
+      if (updateData.price !== undefined) {
+        updateData.price = updateData.price.toString();
+      }
+      
+      const plan = await storage.updatePlan(req.params.id, updateData);
+      if (!plan) {
+        return res.status(404).json({ message: "Plano não encontrado" });
+      }
+      res.json(plan);
+    } catch (error) {
+      console.error("Error updating plan:", error);
+      res.status(500).json({ message: "Falha ao atualizar plano" });
+    }
+  });
+
+  // Delete plan (Super Admin only)
+  app.delete("/api/plans/:id", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const deleted = await storage.deletePlan(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Plano não encontrado" });
+      }
+      res.json({ message: "Plano excluído com sucesso" });
+    } catch (error) {
+      console.error("Error deleting plan:", error);
+      res.status(500).json({ message: "Falha ao excluir plano" });
+    }
+  });
+
+  // =====================================
+  // SUBSCRIPTIONS ROUTES (Super Admin)
+  // =====================================
+
+  // Get all subscriptions
+  app.get("/api/subscriptions", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const subscriptions = await storage.getSubscriptions();
+      res.json(subscriptions);
+    } catch (error) {
+      console.error("Error fetching subscriptions:", error);
+      res.status(500).json({ message: "Falha ao buscar assinaturas" });
+    }
+  });
+
+  // Get single subscription
+  app.get("/api/subscriptions/:id", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const subscription = await storage.getSubscription(req.params.id);
+      if (!subscription) {
+        return res.status(404).json({ message: "Assinatura não encontrada" });
+      }
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error fetching subscription:", error);
+      res.status(500).json({ message: "Falha ao buscar assinatura" });
+    }
+  });
+
+  // Get subscription by office
+  app.get("/api/offices/:officeId/subscription", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const subscription = await storage.getSubscriptionByOffice(req.params.officeId);
+      res.json(subscription || null);
+    } catch (error) {
+      console.error("Error fetching office subscription:", error);
+      res.status(500).json({ message: "Falha ao buscar assinatura do escritório" });
+    }
+  });
+
+  // Create subscription for office
+  app.post("/api/subscriptions", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { officeId, planId, periodicity } = req.body;
+      
+      // Check if office already has an active subscription
+      const existing = await storage.getSubscriptionByOffice(officeId);
+      if (existing) {
+        return res.status(400).json({ message: "Este escritório já possui uma assinatura ativa" });
+      }
+      
+      // Get plan to calculate billing dates
+      const plan = await storage.getPlan(planId);
+      if (!plan) {
+        return res.status(404).json({ message: "Plano não encontrado" });
+      }
+      
+      // Calculate period based on periodicity
+      const now = new Date();
+      const currentPeriodEnd = new Date(now);
+      
+      const planPeriodicity = periodicity || plan.periodicity || "monthly";
+      switch (planPeriodicity) {
+        case "weekly":
+          currentPeriodEnd.setDate(currentPeriodEnd.getDate() + 7);
+          break;
+        case "biweekly":
+          currentPeriodEnd.setDate(currentPeriodEnd.getDate() + 14);
+          break;
+        case "monthly":
+          currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 1);
+          break;
+        case "quarterly":
+          currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 3);
+          break;
+        case "semiannual":
+          currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 6);
+          break;
+        case "yearly":
+          currentPeriodEnd.setFullYear(currentPeriodEnd.getFullYear() + 1);
+          break;
+        default:
+          currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 1);
+      }
+      
+      const subscription = await storage.createSubscription({
+        officeId,
+        planId,
+        status: "active",
+        currentPeriodStart: now,
+        currentPeriodEnd,
+        nextBillingDate: currentPeriodEnd,
+      });
+      
+      // Update office planId
+      await storage.updateOffice(officeId, { planId });
+      
+      res.status(201).json(subscription);
+    } catch (error) {
+      console.error("Error creating subscription:", error);
+      res.status(500).json({ message: "Falha ao criar assinatura" });
+    }
+  });
+
+  // Update subscription
+  app.patch("/api/subscriptions/:id", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const subscription = await storage.updateSubscription(req.params.id, req.body);
+      if (!subscription) {
+        return res.status(404).json({ message: "Assinatura não encontrada" });
+      }
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error updating subscription:", error);
+      res.status(500).json({ message: "Falha ao atualizar assinatura" });
+    }
+  });
+
+  // Cancel subscription
+  app.post("/api/subscriptions/:id/cancel", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const subscription = await storage.cancelSubscription(req.params.id);
+      if (!subscription) {
+        return res.status(404).json({ message: "Assinatura não encontrada" });
+      }
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error cancelling subscription:", error);
+      res.status(500).json({ message: "Falha ao cancelar assinatura" });
+    }
+  });
+
+  // Block subscription
+  app.post("/api/subscriptions/:id/block", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { reason } = req.body;
+      const subscription = await storage.blockSubscription(req.params.id, reason || "Bloqueio manual");
+      if (!subscription) {
+        return res.status(404).json({ message: "Assinatura não encontrada" });
+      }
+      
+      // Also deactivate the office
+      if (subscription.officeId) {
+        await storage.updateOffice(subscription.officeId, { isActive: false });
+      }
+      
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error blocking subscription:", error);
+      res.status(500).json({ message: "Falha ao bloquear assinatura" });
+    }
+  });
+
+  // Unblock subscription
+  app.post("/api/subscriptions/:id/unblock", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const subscription = await storage.unblockSubscription(req.params.id);
+      if (!subscription) {
+        return res.status(404).json({ message: "Assinatura não encontrada" });
+      }
+      
+      // Also reactivate the office
+      if (subscription.officeId) {
+        await storage.updateOffice(subscription.officeId, { isActive: true });
+      }
+      
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error unblocking subscription:", error);
+      res.status(500).json({ message: "Falha ao desbloquear assinatura" });
+    }
+  });
+
+  // =====================================
+  // SUBSCRIPTION INVOICES ROUTES
+  // =====================================
+
+  // Get all subscription invoices
+  app.get("/api/subscription-invoices", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const invoices = await storage.getAllSubscriptionInvoices();
+      res.json(invoices);
+    } catch (error) {
+      console.error("Error fetching subscription invoices:", error);
+      res.status(500).json({ message: "Falha ao buscar faturas de assinatura" });
+    }
+  });
+
+  // Get subscription invoice by ID
+  app.get("/api/subscription-invoices/:id", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const invoice = await storage.getSubscriptionInvoice(req.params.id);
+      if (!invoice) {
+        return res.status(404).json({ message: "Fatura não encontrada" });
+      }
+      res.json(invoice);
+    } catch (error) {
+      console.error("Error fetching subscription invoice:", error);
+      res.status(500).json({ message: "Falha ao buscar fatura" });
+    }
+  });
+
+  // Get invoices for a subscription
+  app.get("/api/subscriptions/:subscriptionId/invoices", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const invoices = await storage.getSubscriptionInvoices(req.params.subscriptionId);
+      res.json(invoices);
+    } catch (error) {
+      console.error("Error fetching subscription invoices:", error);
+      res.status(500).json({ message: "Falha ao buscar faturas da assinatura" });
+    }
+  });
+
+  // Create subscription invoice (manual billing)
+  app.post("/api/subscription-invoices", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const invoiceNumber = await storage.getNextSubscriptionInvoiceNumber();
+      
+      const invoice = await storage.createSubscriptionInvoice({
+        ...req.body,
+        invoiceNumber,
+        amount: req.body.amount?.toString() || "0",
+      });
+      res.status(201).json(invoice);
+    } catch (error) {
+      console.error("Error creating subscription invoice:", error);
+      res.status(500).json({ message: "Falha ao criar fatura" });
+    }
+  });
+
+  // Mark subscription invoice as paid
+  app.post("/api/subscription-invoices/:id/pay", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const { paymentMethod } = req.body;
+      const invoice = await storage.markSubscriptionInvoicePaid(
+        req.params.id, 
+        paymentMethod || "manual"
+      );
+      
+      if (!invoice) {
+        return res.status(404).json({ message: "Fatura não encontrada" });
+      }
+      
+      // Update subscription billing dates
+      if (invoice.subscriptionId) {
+        const subscription = await storage.getSubscription(invoice.subscriptionId);
+        if (subscription) {
+          const plan = await storage.getPlan(subscription.planId);
+          const nextBillingDate = new Date(subscription.nextBillingDate);
+          
+          // Advance billing date based on periodicity
+          switch (plan?.periodicity) {
+            case "weekly":
+              nextBillingDate.setDate(nextBillingDate.getDate() + 7);
+              break;
+            case "biweekly":
+              nextBillingDate.setDate(nextBillingDate.getDate() + 14);
+              break;
+            case "monthly":
+              nextBillingDate.setMonth(nextBillingDate.getMonth() + 1);
+              break;
+            case "quarterly":
+              nextBillingDate.setMonth(nextBillingDate.getMonth() + 3);
+              break;
+            case "semiannual":
+              nextBillingDate.setMonth(nextBillingDate.getMonth() + 6);
+              break;
+            case "yearly":
+              nextBillingDate.setFullYear(nextBillingDate.getFullYear() + 1);
+              break;
+            default:
+              nextBillingDate.setMonth(nextBillingDate.getMonth() + 1);
+          }
+          
+          await storage.updateSubscription(subscription.id, {
+            lastPaymentDate: new Date(),
+            lastPaymentAmount: invoice.amount,
+            currentPeriodStart: subscription.nextBillingDate,
+            currentPeriodEnd: nextBillingDate,
+            nextBillingDate,
+            status: "active",
+          });
+        }
+      }
+      
+      res.json(invoice);
+    } catch (error) {
+      console.error("Error marking subscription invoice as paid:", error);
+      res.status(500).json({ message: "Falha ao marcar fatura como paga" });
+    }
+  });
+
+  // Get pending invoices (for billing dashboard)
+  app.get("/api/subscription-invoices/pending", isAuthenticated, isSuperAdmin, async (req: any, res) => {
+    try {
+      const invoices = await storage.getPendingSubscriptionInvoices();
+      res.json(invoices);
+    } catch (error) {
+      console.error("Error fetching pending invoices:", error);
+      res.status(500).json({ message: "Falha ao buscar faturas pendentes" });
+    }
+  });
+
   // =====================================
   // OFFICES ROUTES (Super Admin only)
   // =====================================
@@ -941,9 +1309,10 @@ export async function registerRoutes(
       }
 
       const plan = await storage.getPlan(office.planId || "starter");
-      if (plan && plan.monthlyLimit !== -1) {
+      const monthlyLimit = plan?.monthlyLimit ?? -1;
+      if (plan && monthlyLimit !== -1) {
         const invoicesThisMonth = office.invoicesUsedThisMonth || 0;
-        if (invoicesThisMonth >= plan.monthlyLimit) {
+        if (invoicesThisMonth >= monthlyLimit) {
           return res.status(403).json({
             message: "Limite mensal de faturas atingido. Atualize seu plano.",
           });
@@ -980,9 +1349,9 @@ export async function registerRoutes(
       await storage.incrementOfficeInvoiceCount(req.officeId);
 
       // Check if approaching plan limit and send WhatsApp warning
-      if (plan && plan.monthlyLimit !== -1) {
+      if (plan && monthlyLimit !== -1) {
         const newUsage = (office.invoicesUsedThisMonth || 0) + 1;
-        const usagePercentage = (newUsage / plan.monthlyLimit) * 100;
+        const usagePercentage = (newUsage / monthlyLimit) * 100;
         
         // Send warning at 80% and 90% usage thresholds
         if (usagePercentage >= 80 && usagePercentage < 95) {
@@ -993,7 +1362,7 @@ export async function registerRoutes(
             await sendPlanLimitWarning({
               user,
               currentUsage: newUsage,
-              limit: plan.monthlyLimit,
+              limit: monthlyLimit,
               plan,
               adminPhone: systemSettings?.adminPhone || undefined,
             });
@@ -2045,7 +2414,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Cliente não possui WhatsApp cadastrado" });
       }
 
-      const { sendMessage } = await import("./whatsappService");
+      const { sendWhatsAppMessage } = await import("./whatsappService");
       
       const dueDateStr = invoice.dueDate 
         ? new Date(invoice.dueDate).toLocaleDateString("pt-BR")
@@ -2077,7 +2446,8 @@ ${invoice.installments && invoice.installments > 1
 
 _AmbnTech HYPERAI - Sua Empresa na Palma da Mão_`;
 
-      const success = await sendMessage(invoice.clientWhatsapp, message);
+      const result = await sendWhatsAppMessage(invoice.clientWhatsapp, message);
+      const success = result.success;
 
       if (success) {
         // Update sentAt timestamp

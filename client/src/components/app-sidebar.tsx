@@ -7,6 +7,8 @@ import {
   Building2,
   BarChart3,
   Shield,
+  Package,
+  CreditCard,
 } from "lucide-react";
 import {
   Sidebar,
@@ -45,6 +47,19 @@ const menuItems = [
     title: "Gráfico",
     url: "/grafico",
     icon: BarChart3,
+  },
+];
+
+const adminItems = [
+  {
+    title: "Planos",
+    url: "/admin/planos",
+    icon: Package,
+  },
+  {
+    title: "Assinaturas",
+    url: "/admin/assinaturas",
+    icon: CreditCard,
   },
 ];
 
@@ -111,6 +126,34 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        
+        {isSuperAdmin && (
+          <SidebarGroup>
+            <SidebarGroupLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Administração
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {adminItems.map((item) => {
+                  const isActive = location === item.url;
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        asChild
+                        className={isActive ? "bg-sidebar-accent" : ""}
+                      >
+                        <Link href={item.url} data-testid={`link-admin-${item.title.toLowerCase()}`}>
+                          <item.icon className="h-4 w-4" />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
       <SidebarFooter className="p-4 border-t">
         <div className="flex items-center gap-3">
