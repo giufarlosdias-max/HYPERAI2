@@ -22,8 +22,7 @@ Construido com React, TypeScript, Express e PostgreSQL.
 - Gestao de assinaturas com bloqueio/desbloqueio automatico
 - Escritorios e Assinaturas unificados - escritorio so existe com assinatura ativa
 - Autenticacao local com email/senha (bcrypt)
-- Rate limiting de seguranca (5 tentativas por 15 minutos em todas as rotas de login)
-- Banco de dados PostgreSQL com Drizzle ORM
+- Banco de dados PostgreSQL com Drizzle ORM (queries parametrizadas anti-SQL injection)
 - Geracao de PDF de faturas com PDFKit
 - Notificacoes WhatsApp via Z-API
 - Bot WhatsApp com comandos automatizados
@@ -32,6 +31,17 @@ Construido com React, TypeScript, Express e PostgreSQL.
 - Interface em Portugues Brasileiro
 - Graficos de vendas com Recharts
 - Header com logo HYPERAI centralizada
+
+## Seguranca Implementada
+- **Rate Limiting**: 5 tentativas por 15 minutos em todas as rotas de login
+- **Bloqueio de IP**: IPs suspeitos sao bloqueados por 30 minutos apos 10 tentativas
+- **Helmet.js**: Headers HTTP de seguranca (HSTS, X-Frame-Options, X-Content-Type-Options)
+- **Protecao XSS**: Validacao de inputs contra scripts maliciosos
+- **Path Traversal**: Deteccao de tentativas de escapar diretorios
+- **Bot Detection**: Bloqueio de scanners maliciosos (sqlmap, nikto, nmap, etc.)
+- **Route Probing**: Deteccao de tentativas de acesso a rotas sensiveis (wp-admin, phpmyadmin, .env)
+- **CSP**: Content Security Policy estrita em producao
+- **Logs de Auditoria**: Registro de todas as atividades suspeitas
 
 ## Acesso
 
